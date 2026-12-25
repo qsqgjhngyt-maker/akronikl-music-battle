@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
     super.onCreate(b);
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     getWindow().getDecorView().setSystemUiVisibility(5894);
-    tts=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS){speechReady=tts.setLanguage(new Locale("ru","RU"))>=TextToSpeech.LANG_AVAILABLE;}});
+    tts=new TextToSpeech(this,new TextToSpeech.OnInitListener(){@Override public void onInit(int status){if(status==TextToSpeech.SUCCESS){speechReady=tts.setLanguage(new Locale("ru","RU"))>=TextToSpeech.LANG_AVAILABLE;}}});
     try{server=new LanServer();server.start();}catch(Exception e){throw new RuntimeException(e);}
     web=new WebView(this);setContentView(web);
     WebSettings settings=web.getSettings();settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(true);settings.setMediaPlaybackRequiresUserGesture(false);settings.setAllowFileAccess(false);settings.setAllowContentAccess(true);settings.setBuiltInZoomControls(false);
@@ -46,8 +46,8 @@ public class MainActivity extends Activity {
   @Override protected void onDestroy(){if(server!=null)server.close();if(tts!=null){tts.stop();tts.shutdown();}if(web!=null)web.destroy();super.onDestroy();}
   @Override public void onBackPressed(){web.evaluateJavascript("document.getElementById('home').click()",null);}
   class Bridge{
-    @JavascriptInterface public void say(String text,int role){runOnUiThread(()->{if(speechReady){tts.setPitch(role==0?.8f:1.2f);tts.setSpeechRate(role==0?.9f:1.02f);tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"battle-"+System.nanoTime());}else web.evaluateJavascript("(function(){try{var u=new SpeechSynthesisUtterance("+JSONObject.quote(text)+");u.lang='ru-RU';speechSynthesis.speak(u)}catch(e){}})()",null);});}
-    @JavascriptInterface public void stopSpeech(){runOnUiThread(()->{if(tts!=null)tts.stop();});}
+    @JavascriptInterface public void say(String text,int role){runOnUiThread(new Runnable(){@Override public void run(){if(speechReady){tts.setPitch(role==0?.8f:1.2f);tts.setSpeechRate(role==0?.9f:1.02f);tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"battle-"+System.nanoTime());}else web.evaluateJavascript("(function(){try{var u=new SpeechSynthesisUtterance("+JSONObject.quote(text)+");u.lang='ru-RU';speechSynthesis.speak(u)}catch(e){}})()",null);}});}
+    @JavascriptInterface public void stopSpeech(){runOnUiThread(new Runnable(){@Override public void run(){if(tts!=null)tts.stop();}});}
   }
   class LanServer{
     final ServerSocket socket; final int port; final String key=UUID.randomUUID().toString()+UUID.randomUUID().toString(); final ExecutorService workers=Executors.newFixedThreadPool(12);
@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
     final ArrayDeque<Upload> uploads=new ArrayDeque<>();
     class Upload{final String name;final byte[] body;Upload(String n,byte[] b){name=n;body=b;}}
     LanServer()throws Exception{socket=new ServerSocket();socket.setReuseAddress(true);socket.bind(new InetSocketAddress("0.0.0.0",8765));port=socket.getLocalPort();state=new JSONObject("{\"id\":\"\",\"turn\":-1,\"phase\":\"idle\",\"teams\":[\"Снеговики\",\"Морозко\"],\"scores\":[0,0],\"locked\":null,\"blocked\":[]}");}
-    void start(){new Thread(()->{while(!socket.isClosed())try{Socket s=socket.accept();workers.execute(()->handle(s));}catch(Exception e){if(socket.isClosed())break;}},"battle-lan").start();}
+    void start(){new Thread(new Runnable(){@Override public void run(){while(!socket.isClosed())try{final Socket s=socket.accept();workers.execute(new Runnable(){@Override public void run(){handle(s);}});}catch(Exception e){if(socket.isClosed())break;}}},"battle-lan").start();}
     void close(){try{socket.close();}catch(Exception ignored){}workers.shutdownNow();}
     String ip(){try{Enumeration<NetworkInterface> en=NetworkInterface.getNetworkInterfaces();while(en.hasMoreElements()){NetworkInterface n=en.nextElement();if(!n.isUp()||n.isLoopback())continue;Enumeration<InetAddress> ae=n.getInetAddresses();while(ae.hasMoreElements()){InetAddress a=ae.nextElement();if(a instanceof Inet4Address&&!a.isLoopbackAddress()&&a.isSiteLocalAddress())return a.getHostAddress();}}}catch(Exception e){}return "127.0.0.1";}
     String line(InputStream i)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();int x;while((x=i.read())!=-1){if(x==10)break;if(x!=13)b.write(x);if(b.size()>8192)throw new IOException("header");}return b.toString("UTF-8");}
