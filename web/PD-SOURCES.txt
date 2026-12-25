@@ -1,0 +1,11 @@
+Встроенные музыкальные фрагменты: собственное монофоническое исполнение мелодий,
+не записи современных артистов. Транспонированные сокращённые фразы.
+Jingle, Bells — Songs of Service (1918), №139, аранжировка 1911:
+https://hymnary.org/hymn/SoS1918/139
+Silent Night — Rodeheaver Collection for Male Voices (1916), №76:
+https://hymnary.org/hymn/RCMV1916/76
+Joy to the World — His Praise (1916), №138:
+https://www.hymnary.org/hymn/HP1916/138
+Für Elise — Ludwig Nohl, Neue Briefe Beethovens, Cotta (1867), pp.28–33:
+https://imslp.org/wiki/Fur_elise
+Рендер: scripts/render_public_domain.py
