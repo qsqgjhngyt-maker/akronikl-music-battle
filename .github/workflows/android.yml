@@ -13,7 +13,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
       - name: Assemble signed APK
         env:
           RELEASE_KEY_B64: ${{ secrets.RELEASE_KEY_B64 }}
@@ -30,7 +32,7 @@ jobs:
             export KEYSTORE_PASS="$(openssl rand -hex 16)"
             keytool -genkeypair -keystore "$KEYSTORE" -storepass "$KEYSTORE_PASS" -keypass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 365 -dname 'CN=Music Battle CI Test'
           fi
-          ./build-apk.sh
+          bash ./build-apk.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Akronikl-Music-Battle-APK
