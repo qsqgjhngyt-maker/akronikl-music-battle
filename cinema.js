@@ -12,7 +12,7 @@ function clearReel(){
  lower.classList.remove('on');movie.classList.remove('on')
 
 }
-const hasFilm=new Set(['one','two','three','four','demo','win0','win1','tie'])
+const hasFilm=new Set(['one','two','three','four','demo','win0','win1','crown0','crown1','tie'])
 function fly(key,kind,caption,done,err){
  clearReel()
  const task={speaking:!!caption};reel=task
@@ -55,6 +55,6 @@ function fly(key,kind,caption,done,err){
 function roll(key,after){
  if(!hasFilm.has(key)||!['round','intro','final'].includes(phase))return say(key,after)
  const role=phase==='round'?(q.r===3?'Суперфинал':'Раунд '+(q.r+1)):'С Новым годом!'
- const cap=phase==='round'?q.rule[0]:key==='tie'?'Ничья!':names[key==='win0'?0:1]
+ const cap=phase==='round'?q.rule[0]:key==='tie'?'Ничья!':names[key.endsWith('0')?0:1]
  fly(key,role,cap,after,()=>say(key,after))
 }

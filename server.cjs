@@ -25,11 +25,26 @@ const app=http.createServer((req,res)=>{
  if(file==='events'){
    res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive'})
    const isHost=url.searchParams.get('host')==='yes'
-   if(isHost){if(host){send(host,{kind:'replaced'});host.end()}host=res;send(host,{kind:'ready',url:address+'pad.html'})}
+   if(isHost){state={phase:'home',scores:[0,0]};if(host){send(host,{kind:'replaced'});host.end()}host=res;send(host,{kind:'ready',url:address+'pad.html'})}
    else{eventClients.add(res);send(res,state)}
    const beat=setInterval(()=>res.write(': ping\n\n'),15000)
    res.on('close',()=>{clearInterval(beat);eventClients.delete(res);if(host===res){host=null;publish({phase:'off',scores:[0,0]})}})
    return
+ }
+ if(file==='snapshot'&&req.method==='GET'){
+   res.setHeader('Content-Type','application/json')
+   return end(200,JSON.stringify(state))
+ }
+ if(file==='club'||file==='studio'){
+   if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||!req.headers['content-type']?.startsWith('text/plain'))return end(403)
+   const max=file==='club'?2400:320000
+   if(!host||state.phase!=='home'||(file==='studio'&&!state.studio))return end(409)
+   let payload=''
+   req.on('data',d=>{payload+=d;if(payload.length>max)req.destroy()})
+   req.on('end',()=>{
+    if(!host||state.phase!=='home'||!/^[A-Za-z0-9+/=.]+$/.test(payload)||payload.length>max)return end(400)
+    send(host,{kind:file,payload});end(204)
+   });return
  }
  if(file==='state'||file==='press'){
    if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||!req.headers['content-type']?.startsWith('application/json'))return end(403)
@@ -40,6 +55,7 @@ const app=http.createServer((req,res)=>{
      const data=JSON.parse(body)
      if(file==='state'){
        if(!host)return end(409)
+       if(data.id<state.id)return end(409)
        if(data.id!==state.id){claimed=false;last=Date.now();seq++}
        publish({...data,seq})
      }else{
@@ -54,7 +70,7 @@ const app=http.createServer((req,res)=>{
     }catch{end(400)}
    });return
  }
- if(!/^(?:index\.html|show\.(?:css|js)|(?:qrcode|cinema|vault)\.js|fflate\.js|pad\.html|assets\/(?:voice\/|music\/|film\/|gala\/)?[\w-]+\.(?:js|webp|mp3|mp4))$/.test(file))return end(404)
+ if(!/^(?:index\.html|show\.(?:css|js)|(?:qrcode|cinema|vault|teams|lobby)\.js|fflate\.js|pad\.html|assets\/(?:voice\/|music\/|film\/|gala\/)?[\w-]+\.(?:js|webp|mp3|mp4))$/.test(file))return end(404)
  const src=path.join(__dirname,file)
  fs.stat(src,(e,st)=>{
    if(e||!st.isFile())return end(404)

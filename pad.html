@@ -22,16 +22,35 @@ button:active{transform:scale(.96)}button:disabled{opacity:.38}
 [hidden]{display:none}
 @media(prefers-reduced-motion:no-preference){main button:not(.buzz),#status{animation:rise .26s ease-out backwards}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
 @media(orientation:landscape) and (max-height:540px){body{padding:3vh 6vw}header{display:none}h1{margin:0;font-size:24px}#score{font-size:16px;margin:.15em}main{flex-direction:row;max-width:100%;width:100%;margin:8px 0}#status{margin:0}button{padding:.65em;font-size:14px}.buzz{width:42vh;height:42vh;font-size:20px}}
-</style></head><body>
+.teamChoice{background:linear-gradient(135deg,var(--clr),var(--deep));display:flex;align-items:center;justify-content:center;gap:.65em;line-height:1.15;min-height:4em}.teamChoice span{display:flex;flex-direction:column;gap:.28em}.teamChoice small{font-size:.68em;font-weight:550;color:#ffffffd9}.teamChoice .crest{height:1.8em;width:1.8em}body.editing{padding: max(3.5vh,env(safe-area-inset-top)) 5vw max(1.2em,env(safe-area-inset-bottom))}body.editing main{flex:none;margin:.85em auto}body.editing h1{font-size:1.55em;margin:.5em 0 0}body.editing #score{font-size:.8em;opacity:.75}body.editing .editor{font-size:clamp(16px,4.8vw,21px);gap:.66em}body.editing .editor button{min-height:2.6em;animation:none}body.editing .editor .swatches button{min-height:0}body.editing .commands button{min-height:3.1em}body:not(.editing) h1{overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;gap:.28em}h1 .crest{width:.96em;height:.96em;color:var(--clr)}.change{background:#182c53;border-color:#7494b5;box-shadow:none;font-size:16px;padding:.79em}.waiting{background:radial-gradient(ellipse at 50% 41%,var(--glow),#040c21 75%)}.waiting .buzz.wait{width:min(52vw,33vh);height:min(52vw,33vh)}
+</style><script src="teams.js"></script></head><body>
 <header>НОВОГОДНЯЯ БИТВА</header><h1>Ваша команда</h1><div id="score"></div>
 <main></main><div id="status" role="status"></div><button id="back" hidden>Сменить команду</button>
 <script>
-const $=s=>document.querySelector(s),names=['Огоньки','Снежинки'],box=$('main')
+const $=s=>document.querySelector(s),box=$('main'),kit=ClubKit
+let clubs=kit.fresh(),editing=null,pending='',editStamp=0
+const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('')
+let owner=token(),mine=['','']
+try{
+ owner=sessionStorage.getItem('captain')||owner;sessionStorage.setItem('captain',owner)
+ mine=JSON.parse(sessionStorage.getItem('savedClub')||'["",""]')
+}catch{}
 let team=null,state={phase:'off',scores:[0,0]},busy=false
 try{const value=sessionStorage.getItem('team');if(value==='0'||value==='1')team=+value}catch{}
 function update(next){
  if(next.seq===state.seq&&next.phase===state.phase)return
- state=next;busy=false;draw()
+ state=next;busy=false
+ if(Array.isArray(next.clubs)&&next.clubs.length===2&&next.clubs.every(kit.valid))clubs=next.clubs
+ if(editing&&next.phase==='home'){
+  if(pending&&clubs[team].saved===pending){
+   mine[team]=pending;try{sessionStorage.setItem('savedClub',JSON.stringify(mine))}catch{}
+   pending='';editing=null;draw();return
+  }
+  if(next.refused?.nonce===pending&&pending){pending='';editing.refresh();editing.note(next.refused.text);return}
+  if(clubs[team].stamp===editStamp){editing.refresh();return}
+ }
+ if(editing&&next.phase==='off'){editing.note('Ждём подключения к игре…');return}
+ editing=null;pending='';draw()
 }
 const offline=()=>update({phase:'off',scores:[0,0]})
 if(location.search.includes('poll=1')){
@@ -61,7 +80,31 @@ function button(label,f,cls,disabled=false){
  const b=document.createElement('button')
  b.textContent=label;b.className=cls;b.disabled=disabled;b.onclick=f;box.append(b)
 }
-function join(i){team=i;try{sessionStorage.setItem('team',String(i))}catch{}draw()}
+function join(i){
+ team=i;try{sessionStorage.setItem('team',String(i))}catch{}
+ if(i!==null&&state.phase==='home'&&!clubs[i].ready)edit()
+ else draw()
+}
+function edit(){
+ if(team===null||state.phase!=='home')return
+ editStamp=clubs[team].stamp
+ $('#back').hidden=true;document.body.classList.add('editing')
+ $('h1').textContent='Команда '+(team+1)
+ $('#score').textContent=team?'Вас поддерживает Снегурочка':'Вас поддерживает Дед Мороз'
+ $('#status').textContent=''
+ box.innerHTML='<section class="editor"></section>'
+ editing=kit.editor($('.editor'),clubs[team],()=>clubs[1-team],async x=>{
+  if(pending||state.phase!=='home')return
+  const nonce=token();pending=nonce
+  const data={slot:team,owner,nonce,stamp:editStamp,...x}
+  try{
+   const bytes=new TextEncoder().encode(JSON.stringify(data))
+   const res=await fetch('club',{method:'POST',headers:{'Content-Type':'text/plain'},body:btoa(String.fromCharCode(...bytes))})
+   if(!res.ok)throw Error()
+   setTimeout(()=>{if(pending===nonce){pending='';editing?.note('Нет ответа. Повторите отправку.')}},4200)
+  }catch{if(pending===nonce){pending='';editing?.note('Проверьте подключение к игре')}}
+ },()=>{pending='';editing=null;join(null)})
+}
 $('#back').onclick=()=>join(null)
 async function act(choice){
  if(busy)return
@@ -74,20 +117,35 @@ async function act(choice){
  setTimeout(()=>{if(state.seq===seq)busy=false},1200)
 }
 function draw(){
+ document.body.classList.remove('editing')
+ document.body.classList.toggle('waiting',team!==null&&state.phase==='home')
  box.replaceChildren();$('#back').hidden=team===null
- document.body.classList.toggle('blue',team===1)
- $('h1').textContent=names[team]||'Ваша команда'
+ const club=clubs[team]
+ document.body.style.cssText=club?kit.paint(club.color):''
+ $('h1').textContent=club?.name||'Ваша команда'
+ if(club){$('h1').insertAdjacentHTML('afterbegin',kit.glyph(club.mark));$('h1').style.fontSize=club.name.length>11?'clamp(24px,7vw,40px)':''}
+ else $('h1').style.fontSize=''
  $('#score').textContent=state.phase==='off'?'Подключаемся…':state.scores.join('  ·  ')
  const status=$('#status')
  status.textContent=state.phase==='off'?'Проверьте Wi-Fi и код на экране':'Выберите свою команду'
- if(team===null)return names.forEach((n,i)=>button(n,()=>join(i),i?'b':''))
+ if(team===null)return clubs.forEach((x,i)=>{
+  button('',()=>join(i),'teamChoice')
+  const b=box.lastElementChild;b.style.cssText=kit.paint(x.color)
+  b.innerHTML=kit.glyph(x.mark)+'<span></span>'
+  b.lastElementChild.textContent=x.name
+  const sub=document.createElement('small');sub.textContent=(i?'Снегурочка':'Дед Мороз')+(x.ready?' · готовы':'')
+  b.lastElementChild.append(sub)
+ })
  if(state.phase==='answer'&&state.team===team){
    state.options.forEach((s,i)=>button(s,()=>act(i),'',i===state.blocked))
    status.textContent='Ваш ответ'
  }else{
    const ready=state.phase==='listening'
    button('Я знаю!',()=>act(-1),ready?'buzz':'buzz wait',!ready)
-   if(state.phase!=='off')status.textContent=({answer:'Отвечают соперники',final:'Игра завершена',pause:'Пауза',listening:'Узнали песню? Нажимайте!',home:'Ждём начала игры'})[state.phase]||'Смотрите на экран'
+   if(state.phase==='home'){
+    if(!club.ready||mine[team]===club.saved)button(club.ready?'Изменить команду':'Настроить команду',edit,'change')
+    status.textContent=club.ready?'Вы готовы! Ждём начала шоу':'Назовите команду и выберите эмблему'
+   }else if(state.phase!=='off')status.textContent=({answer:'Отвечают соперники',final:'Игра завершена',pause:'Пауза',listening:'Узнали песню? Нажимайте!',home:'Ждём начала игры'})[state.phase]||'Смотрите на экран'
  }
 }
 draw()

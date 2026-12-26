@@ -1,8 +1,9 @@
 'use strict'
 const $=s=>document.querySelector(s), el=id=>document.getElementById(id)
 const stage=el('stage'), board=el('board'), dialog=el('dialog'), tools=el('tools'), cut=el('cut')
-const names=['Огоньки','Снежинки']
+
 const icons={
+ home:'<path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/>',
  play:'<path d="M6 3 21 12 6 21Z"/>', pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
  settings:'<path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="9.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/>',
  sound:'<path d="M3 9h4l5-4v14l-5-4H3zM15 9q3 3 0 6M18 5q6 7 0 14"/>',
@@ -47,6 +48,21 @@ function scene(id){
  el('scenery').style.backgroundImage='url("assets/'+id+'.webp")'
  el('show').classList.toggle('home',id==='cover')
 }
+const backdrop=el('studioLoop')
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+function setLoop(id){
+ backdrop.pause();backdrop.classList.remove('ready')
+ if(!id||id==='cover'||reduced.matches){backdrop.removeAttribute('src');backdrop.load();return}
+ backdrop.onplaying=()=>{if(currentScene===id)backdrop.classList.add('ready')}
+ backdrop.onerror=()=>backdrop.classList.remove('ready')
+ backdrop.muted=true
+ backdrop.src='assets/film/scene-'+id+'.mp4'
+ backdrop.play().catch(()=>{})
+}
+
+function resumeLoop(){
+ if(backdrop.hasAttribute('src')&&!paused&&!document.hidden&&!reduced.matches)backdrop.play().catch(()=>{})
+}
 function toast(t){clearTimeout(toastId);el('toast').textContent=t;toastId=setTimeout(()=>el('toast').textContent='',3400)}
 function audioOn(){
  if(!ctx&&window.AudioContext)ctx=new AudioContext()
@@ -55,7 +71,7 @@ function audioOn(){
 function level(){
  movie.muted=muted
  movie.volume=muted?0:1
- bed.volume=muted?0:(voiceEnd?.active||reel?.speaking ? .115 : .43)
+ bed.volume=muted?0:(voiceEnd?.active||reel?.speaking||talking ? .115 : .43)
  voice.volume=muted?0:.98
  tune.volume=muted?0:(voiceEnd?.active ? .12 : .87)
 }
@@ -64,7 +80,7 @@ function say(id,after){
  stopVoice()
  const item={active:true};voiceEnd=item
  const finish=()=>{if(item!==voiceEnd)return;stopVoice();if(after)after()}
- voice.src='assets/voice/'+id+'.mp3';voice.onended=finish
+ voice.src=id.startsWith('blob:')?id:'assets/voice/'+id+'.mp3';voice.onended=finish
  voice.onerror=()=>{if(item===voiceEnd)delayId=setTimeout(finish,1500)}
  level()
  voice.play().catch(()=>{if(voiceEnd===item)delayId=setTimeout(finish,1500)})
@@ -74,7 +90,7 @@ function theme(win=false){
 }
 function stopTune(){tune.pause();tune.onended=tune.ontimeupdate=tune.onerror=null;clipLimit=0}
 function transition(state){
- clearReel();epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
+ hush();clearReel();epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
  clearTimeout(blink);blink=0
  if(state!=='intro')el('curtains').classList.remove('go','hold')
  if(state!=='cut'){cut.pause();cut.classList.remove('go')}
@@ -93,11 +109,11 @@ function show(s){
 }
 function toolbar(){
  const playing=['listening','answer'].includes(phase)
- tools.innerHTML=(playing?icon('pause','pause','Пауза'):'')+(lan&&phase==='home'?icon('pad','phone','Пульты команд'):'')+icon('volume',muted?'mute':'sound',muted?'Включить звук':'Выключить звук')+icon('fullscreen','full','На весь экран')
+ tools.innerHTML=(phase!=='home'?button('menu','В меню','menuButton','home'):'')+(playing?icon('pause','pause','Пауза'):'')+icon('volume',muted?'mute':'sound',muted?'Включить звук':'Выключить звук')+icon('fullscreen','full','На весь экран')
 }
 let lastScore=[0,0]
 function hud(active=-1){
- const side=i=>'<div class="team '+(i?'blue ':'')+(i===active?'active':'')+'">'+svg(i?'snow':'star')+'<span>'+names[i]+'</span><b class="score">'+scores[i]+'</b></div>'
+ const side=i=>'<div class="team '+(i?'blue ':'')+(i===active?'active':'')+'" '+clubStyle(i)+'>'+clubIcon(i)+'<span>'+esc(names[i])+'</span><b class="score">'+scores[i]+'</b></div>'
  board.innerHTML='<div class="hud">'+side(0)+'<div class="centerhud">'+(q?((q.r===3?'Финал':'Раунд '+(q.r+1))+' &nbsp;·&nbsp; '+q.n+' / '+q.count):'Финал')+'</div>'+side(1)+'</div>'
  board.querySelectorAll('.score').forEach((node,i)=>{
   const from=lastScore[i],to=scores[i]
@@ -117,13 +133,13 @@ function hud(active=-1){
 function home(){
  lastScore=[0,0]
  transition('home');paused=false;dialog.hidden=true;bed.pause();board.innerHTML='';scene('cover');scores=[0,0];q=null
- show('<div id="entry">'+button('start','Начать шоу','primary','play')+'<div class="row">'+button('setup','Настройки','sub','settings')+button('library','Музыка','sub','music')+'</div></div>')
+ show('<div id="entry">'+button('start','Начать шоу','primary','play')+'<div class="row">'+button('pad','Команды','sub','phone')+button('setup','Настройки','sub','settings')+button('library','Музыка','sub','music')+'</div></div>')
 }
 function modal(name,s){dialogName=name;dialog.innerHTML='<div class="modal">'+s+'</div>';dialog.hidden=false;focusIndex=0;useFocus()}
 function dismiss(){dialog.hidden=true;dialog.innerHTML='';dialogName='';focusIndex=0;useFocus()}
 function setup(){
  const opt=[1,3,5,8].map(n=>button('size-'+n,n*4,n===size?'picked':'','',4*n>lib.length?'disabled':'')).join('')
- modal('setup',brow('Правила игры')+'<h2>Две команды</h2><p>Слушайте песню. Нажмите <b>1</b> за Огоньки или <b>2</b> за Снежинок. На пульте выберите команду стрелками и нажмите ОК.</p><p>На ответ даётся 10 секунд. Если ошибётесь, у соперников будет 7 секунд на перехват.</p>'+('<div class="opt">Песен за игру &nbsp;'+opt+'</div>')+'<div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
+ modal('setup',brow('Правила игры')+'<h2>Две команды</h2><p>Слушайте песню. Нажмите <b>1</b> за «'+esc(names[0])+'» или <b>2</b> за «'+esc(names[1])+'». На пульте выберите команду стрелками и нажмите ОК.</p><p>На ответ даётся 10 секунд. Если ошибётесь, у соперников будет 7 секунд на перехват.</p>'+('<div class="opt">Песен за игру &nbsp;'+opt+'</div>')+'<div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
 }
 let imported=[],stored=true,reading=true
 const selection='newyear.library'
@@ -192,12 +208,6 @@ async function loadFiles(files){
  el('files').value=''
 }
 el('files').onchange=e=>loadFiles([...e.target.files])
-function pad(){
- if(nativePad){padURL=BattleTV.url();broadcast()}
- if(!padURL)return toast('Подключите экран и телефоны к одной сети Wi-Fi')
- const qr=qrcode(0,'M');qr.addData(padURL);qr.make()
- modal('pad',brow('Домашняя сеть')+'<h2>Кнопки команд</h2><div id="qr">'+qr.createSvgTag({cellSize:4,scalable:true})+'</div><p>Отсканируйте код двумя телефонами в той же сети Wi-Fi. На каждом выберите свою команду.</p><span class="small">'+esc(padURL)+'</span>'+button('back','Готово','primary'))
-}
 window.receivePad=(id,t,c)=>{
  if(paused||id!==revision)return
  if(c===-1)buzz(t)
@@ -211,13 +221,15 @@ function connect(){
    const m=JSON.parse(e.data)
    if(m.kind==='replaced'){feed.close();padURL='';toast('Телевизор подключён. Пульты управляют им.');return}
    if(m.kind==='ready'){padURL=m.url;broadcast();return}
+   if(m.kind==='club'){window.receiveClub(m.payload);return}
+   if(m.kind==='studio'){window.receiveStudio(m.payload);return}
    if(!paused&&m.id===revision){if(m.kind==='buzz')buzz(m.team);if(m.kind==='pick'&&team===m.team)pick(m.choice)}
  }
 }
 function broadcast(){
  revision++
  if(!padURL)return
- const msg={id:revision,phase:paused?'pause':phase,scores,team,blocked,options:phase==='answer'?q.options:[]}
+ const msg={id:revision,clubs:publicTeams(),refused,studio:!!studioPin,phase:paused?'pause':phase,scores,team,blocked,options:phase==='answer'?q.options:[]}
  if(nativePad){BattleTV.state(JSON.stringify({...msg,seq:revision}),revision,msg.phase,team,blocked);return}
  fetch('state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)}).catch(()=>{})
 }
@@ -254,11 +266,11 @@ function build(){
 function start(){
  dismiss();build();pos=0;scores=[0,0];team=blocked=-1;transition('intro');scene('studio');el('curtains').classList.add('go','hold')
  const intro=i=>{
-  show(screen(brow(i?'Снегурочка':'Дед Мороз')+'<h2>'+(i?'Кто быстрее?':'Добрый вечер, друзья!')+'</h2><p>'+(i?'Нажмите кнопку своей команды, как только узнаете песню.':'Проверим, кто из вас лучше всех знает новогодние песни?')+'</p><div class="teams"><span class="badge">1 &nbsp; Огоньки</span><span class="badge">2 &nbsp; Снежинки</span></div>'+button('skip','К конкурсам','sub','next')))
-  say('intro'+i,()=>i?nextRound():intro(1))
+  show(screen(brow(i?'Снегурочка':'Дед Мороз')+'<h2>'+(i?'Кто быстрее?':'Добрый вечер, друзья!')+'</h2><p>'+(i?'Нажмите кнопку своей команды, как только узнаете песню.':'Проверим, кто из вас лучше всех знает новогодние песни?')+'</p><div class="teams"><span class="badge">1 &nbsp; '+esc(names[0])+'</span><span class="badge">2 &nbsp; '+esc(names[1])+'</span></div>'+button('skip','К конкурсам','sub','next')))
+  say('intro'+i,()=>i?introduce():intro(1))
  }
  stage.innerHTML='';toolbar();broadcast()
- fly('opening','','',nextRound,()=>{el('curtains').classList.remove('hold');theme();intro(0)})
+ fly('opening','','',introduce,()=>{el('curtains').classList.remove('hold');theme();intro(0)})
 }
 function nextRound(){
  bed.pause();q=deck[pos];team=blocked=-1
@@ -342,7 +354,7 @@ async function listen(){
  const duration=q.r===3?3:12
  playTrack(q.r===1,duration,()=>{
    phase='listening';ready=true
-   show(screen(brow(q.rule[0])+'<h3>'+q.rule[1]+'</h3>'+timerHTML()+'<div id="bars">'+'<i></i>'.repeat(43)+'</div><div class="teams">'+names.map((n,i)=>button('buzz-'+i,n+'<small>'+(i+1)+' &nbsp;·&nbsp; Я знаю!</small>','buzz '+(i?'blue':''))).join('')+'</div>','playing'))
+   show(screen(brow(q.rule[0])+'<h3>'+q.rule[1]+'</h3>'+timerHTML()+'<div id="bars">'+'<i></i>'.repeat(43)+'</div><div class="teams">'+names.map((n,i)=>button('buzz-'+i,'<span>'+clubIcon(i)+esc(n)+'</span><small>'+(i+1)+' &nbsp;·&nbsp; Я знаю!</small>','buzz '+(i?'blue':''),'',clubStyle(i))).join('')+'</div>','playing'))
    clock(duration+(q.r===3?5:3),()=>reveal(-1,'time'))
    if(q.r===3)blink=setTimeout(()=>{if(phase==='listening'&&!paused)tune.pause()},3000)
    broadcast()
@@ -357,8 +369,8 @@ function buzz(i){
 }
 function ask(steal){
  transition('answer');hud(team)
- show(screen(brow((steal?'Перехват · ':'')+names[team])+timerHTML(true)+'<h3>'+q.rule[1]+'</h3><div class="answers">'+q.options.map((s,i)=>button('pick-'+i,'<b>'+['А','Б','В'][i]+'</b><span>'+esc(s)+'</span>','','',i===blocked?'disabled':'')).join('')+'</div>'))
- say(steal?'steal':team?'blue':'red')
+ show(screen(brow((steal?'Перехват · ':'')+esc(names[team]))+timerHTML(true)+'<h3>'+q.rule[1]+'</h3><div class="answers">'+q.options.map((s,i)=>button('pick-'+i,'<b>'+['А','Б','В'][i]+'</b><span>'+esc(s)+'</span>','','',i===blocked?'disabled':'')).join('')+'</div>'))
+ say(steal?'steal':names[team]!==kit.titles[team]?'your'+team:team?'blue':'red')
  clock(steal?7:10,()=>steal?reveal(-1,'time'):pass(-2))
 }
 function pass(i){blocked=i;team=1-team;ask(true)}
@@ -378,25 +390,31 @@ function reveal(winner,remark){
  hud(winner)
  const last=pos===deck.length-1
  const title=winner<0?(remark==='time'?'Время вышло':'Верный ответ'):names[winner]+'  +'+q.rule[5]
- show(screen(brow(title)+'<h2 class="answer-title">'+esc(q.track.title)+'</h2><p class="artist">'+esc(q.track.artist)+'</p><div class="row">'+button('next',last?'Итоги':deck[pos+1].n===1?'Следующий раунд':'Дальше','primary','next')+button('replay','Ещё раз','sub','replay')+'</div>'))
+ show(screen(brow(esc(title))+'<h2 class="answer-title">'+esc(q.track.title)+'</h2><p class="artist">'+esc(q.track.artist)+'</p><div class="row">'+button('next',last?'Итоги':deck[pos+1].n===1?'Следующий раунд':'Дальше','primary','next')+button('replay','Ещё раз','sub','replay')+'</div>'))
  say(remark);playTrack(false,16)
 }
 function finale(){
  transition('final');scene('finale');hud();celebrate=Infinity
  const win=scores[0]===scores[1]?-1:scores[1]>scores[0]?1:0
- show(screen(brow(win<0?'Победили обе команды':'Победители')+'<h1>'+ (names[win]||'Ничья!')+'</h1><h2>'+scores.join(' : ')+'</h2><p>С Новым годом!</p>'+button('home','Сыграть ещё','primary','replay')))
- theme(true);roll(win<0?'tie':'win'+win)
+ show(screen(brow(win<0?'Победили обе команды':'Победители')+(win<0?'':'<div class="sealTeam winnerMark" '+clubStyle(win)+'>'+clubIcon(win)+'</div>')+'<h1>'+esc(names[win]||'Ничья!')+'</h1><h2>'+scores.join(' : ')+'</h2><p>С Новым годом!</p>'+button('home','Сыграть ещё','primary','replay')))
+ theme(true);roll(win<0?'tie':(names[win]===kit.titles[win]?'win':'crown')+win)
 }
 
 let previous=[]
 function pauseGame(){
  if(paused||!['listening','answer'].includes(phase))return
- paused=true;saved=end-performance.now();previous=[voice,tune].filter(a=>!a.paused);previous.forEach(a=>a.pause());broadcast()
+ backdrop.pause();paused=true;saved=end-performance.now();previous=[voice,tune].filter(a=>!a.paused);previous.forEach(a=>a.pause());broadcast()
  modal('pause',brow('Пауза')+'<h2>'+scores.join(' : ')+'</h2>'+button('resume','Продолжить','primary','play')+button('leave','Завершить игру','sub'))
 }
 function resume(){
  if(!paused)return
- dismiss();end=performance.now()+saved;paused=false;previous.forEach(a=>a.play().catch(()=>{}));broadcast()
+ dismiss();end=performance.now()+saved;paused=false;resumeLoop();previous.forEach(a=>a.play().catch(()=>{}));broadcast()
+}
+function menu(){
+ if(phase==='home')return
+ if(phase==='final'){act('home');return}
+ if(phase==='answer'||phase==='listening')pauseGame()
+ modal('leave','<h2>Вернуться в меню?</h2><p>Счёт этой игры будет сброшен. Названия, цвета и эмблемы команд сохранятся.</p>'+button(paused?'resume':'back','Продолжить игру','primary','play')+button('home','В главное меню','sub','home'))
 }
 function fullscreen(){
  const root=document.documentElement
@@ -423,8 +441,12 @@ function act(s){
   else if(phase==='final'){clearReel();level();focusIndex=0;useFocus()}
   break
  case 'pad':pad();break
+ case 'editor':openEditor(i);break
+ case 'studio':toggleStudio();break
+ case 'resetTeams':modal('resetTeams','<h2>Сбросить команды?</h2><p>Оба названия, цвета и эмблемы вернутся к исходным. Игроки смогут выбрать их заново.</p>'+button('pad','Назад','primary')+button('clearTeams','Сбросить','sub'));break
+ case 'clearTeams':resetTeams();break
  case 'back':dismiss();break
- case 'volume':muted=!muted;level();toolbar();useFocus();break
+ case 'volume':muted=!muted;if(muted&&talking)window.endSpeech?.(epoch,true);level();toolbar();useFocus();break
  case 'fullscreen':fullscreen();break
  case 'skip':nextRound();break
  case 'listen':listen();break
@@ -433,6 +455,7 @@ function act(s){
  case 'next':pos++;nextRound();break
  case 'replay':stopVoice();playTrack(false,18);break
  case 'retry':q.pending=null;q.failed=false;listen();break
+ case 'menu':menu();break
  case 'pause':pauseGame();break
  case 'resume':resume();break
  case 'leave':modal('leave','<h2>Завершить игру?</h2><p>Текущий счёт будет сброшен.</p>'+button('resume','Вернуться в игру','primary')+button('home','В главное меню','sub'));break
@@ -441,7 +464,7 @@ function act(s){
    home();break
  }
 }
-function buttons(){if(dialog.hidden&&!advance.hidden)return [advance,...tools.querySelectorAll('button')];return [...document.querySelectorAll(dialog.hidden?'#stage button:not(:disabled),#tools button:not(:disabled)':'#dialog button:not(:disabled)')]}
+function buttons(){if(dialog.hidden&&!advance.hidden)return [advance,...tools.querySelectorAll('button')];return [...document.querySelectorAll(dialog.hidden?'#stage button:not(:disabled),#tools button:not(:disabled)':'#dialog button:not(:disabled),#dialog input')]}
 function useFocus(){
  const a=buttons();if(!a.length)return
  if(focusIndex<0||focusIndex>=a.length)focusIndex=0
@@ -470,6 +493,10 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
  const key=e.key
+ if(e.target?.tagName==='INPUT'){
+   if(key==='Escape'||key==='ArrowDown'||key==='Tab'){e.preventDefault();focusIndex=1;document.body.classList.add('keys');useFocus()}
+   return
+ }
  const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
  if(!dirs[key]&&!['Enter',' ','Escape','Backspace','1','2','3','p','P','f','F','Tab','MediaPlayPause'].includes(key))return
  e.preventDefault()
@@ -477,10 +504,9 @@ document.addEventListener('keydown',e=>{
  document.body.classList.add('keys');useFocus()
  if(key==='Escape'||key==='Backspace'){
   if(paused)resume()
-  else if(!dialog.hidden){if(dialogName!=='busy')dismiss()}
-  else if(phase==='intro')nextRound()
+  else if(!dialog.hidden){if(dialogName==='teamEdit'||dialogName==='resetTeams')pad();else if(dialogName!=='busy')dismiss()}
   else if(phase==='listening'||phase==='answer')pauseGame()
-  else if(phase!=='home'&&phase!=='cut')modal('menu','<h2>Выйти из игры?</h2>'+button('back','Остаться','primary')+button('home','В главное меню','sub'))
+  else if(phase!=='home')menu()
   return
  }
  if(dirs[key])return move(...dirs[key])
@@ -492,7 +518,7 @@ document.addEventListener('keydown',e=>{
  if(['1','2','3'].includes(key)&&phase==='answer')pick(+key-1)
  else if(key==='1'||key==='2')buzz(+key-1)
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){backdrop.pause();pauseGame()}else resumeLoop()})
 function effects(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const cv=el('fx'),g=cv.getContext('2d')
