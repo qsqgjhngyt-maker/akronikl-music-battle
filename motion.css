@@ -244,3 +244,54 @@
 }
 @keyframes lowerFir{0%{transform:translateY(0)}100%{transform:translateY(108%)}}
 @keyframes gemGlint{0%,100%{opacity:0;transform:scale(.25) rotate(0)}45%{opacity:1;transform:scale(1.6) rotate(54deg)}}
+/* Bundled TV WebView. Keep the same props and timing with a single scene
+   surface and simple composited transitions instead of stacked 4K filters. */
+.tv .hud{left:6.6%;right:6.6%;top:5.6%}
+.tv #tools{right:6.2%;bottom:5.5%}
+.tv #advance{right:6.2%}
+.tv #dialog .catalog .gameShelf{width:87%}
+.tv .gameHead{left:6.5%;right:6.5%}
+.tv #show .team{min-width:11.65em;padding-inline:.72em}
+.tv .team span{max-width:9.5em}
+.tv #show #bars{gap:.32em}
+.tv #bars i{height:100%;width:.34em;transform:scaleY(.26);transition:transform .15s linear}
+.tv #show #timer circle+circle{transition:none}
+.tv #show #advance,.tv #show #tools button,.tv #show #entry button,.tv #show #dialog,.tv #show .gameTabs{
+ -webkit-backdrop-filter:none;backdrop-filter:none
+}
+.tv #dialog:not([data-world]),.tv #dialog[data-world=overlay]{background:#01091cea}
+.tv #show .jewel,.tv #show #timer,.tv #show .skyText,.tv #show h1,.tv #show h2,.tv #show .score{filter:none}
+.tv #stage h1,.tv #stage h2{letter-spacing:-.02em}
+.tv #show #homeFringe,.tv .panorama .polarLight,.tv .panorama .frost,.tv .panorama .spruce,.tv .panorama .ridge,.tv .panorama:after{display:none}
+.tv .panorama[data-art=family][data-kind=games]{--horizon:61.7%}
+.tv .panorama[data-art=friends][data-kind=games]{--horizon:50.7%}
+.tv #bridge .panorama[data-art=family]{--horizon:61.7%}
+.tv #bridge .panorama[data-art=friends]{--horizon:50.7%}
+.tv #show .panorama .vista,.tv #show #hosts,.tv #show #scenery,
+.tv #show .skyTitle>.jewel,.tv #show .skyOver,.tv #dialog .catalog .gameTile .gameMark,
+.tv #show .primary:after,.tv #show .gameTile:before,.tv #show .gamesDoor:before{animation:none!important}
+.tv #show .skyTitle.dropTitle,.tv #show.inFilm #fx,.tv #show.exploring #fx{display:none}
+.tv #show #dialog[data-view=setup] .modal{gap:.55em;padding-block:.9em}
+.tv #show #dialog[data-view=setup] .opt{font-size:.83em}
+@media(prefers-reduced-motion:no-preference){
+ .tv #worlds .arriving,.tv #worlds .reverseIn{animation:tvFade .34s ease-out backwards}
+ .tv #worlds .returning,.tv #worlds .reverseOut,.tv #worlds .departing{animation:tvFade .28s ease-in reverse both}
+ .tv #show #worlds .skyTitle:not(.dropTitle){animation:tvIn .37s var(--ease) .045s backwards}
+ .tv #show #worlds .panorama:is(.departing,.reverseOut,.returning) .skyTitle:not(.dropTitle){animation:none}
+ .tv #show #entry,.tv #show #dialog .catalog .gameHead,.tv #show #dialog .catalog .gameShelf,
+ .tv #show #dialog[data-world]>.modal:not(.catalog):not(.steady){animation:tvIn .35s var(--ease) backwards}
+ .tv #show #dialog .catalog .gameTile,.tv #show #dialog .modal>.row,.tv #show #dialog .modal .clubCard,.tv #show #dialog .modal>.opt{animation:none}
+ .tv #show #bridge .panorama{animation:tvChapter 2.42s ease both}
+ .tv #show #bridge .skyTitle{animation:tvIn .45s var(--ease) .13s backwards}
+ .tv #show #stage .screen>h1,.tv #show #stage .screen>h2,.tv #show #stage .screen>h3{animation:tvIn .32s var(--ease) .05s backwards}
+ .tv #show #stage .answers button,.tv #show #stage .teams button{animation:none}
+ .tv #show #stage .answers,.tv #show #stage .teams{animation:tvFade .16s ease-out backwards}
+}
+@keyframes tvFade{from{opacity:0;transform:none}to{opacity:1;transform:none}}
+@keyframes tvIn{from{opacity:0;transform:translateY(.42em)}to{opacity:1;transform:none}}
+@keyframes tvChapter{0%,100%{opacity:0}15%,82%{opacity:1}}
+.tv.quietTV *,.tv.quietTV *:before,.tv.quietTV *:after{transition:none!important;animation:none!important}
+.tv #presenter:not(.on){visibility:hidden}
+.tv.quietTV #bars i{transform:scaleY(.32)}
+.tv.quietTV #curtains,.tv.quietTV #fx,.tv.quietTV #bridge{display:none}
+.tv.quietTV #show #worlds .skyTitle:not(.dropTitle),.tv.quietTV #show #dialog .gameTile{animation:none!important}

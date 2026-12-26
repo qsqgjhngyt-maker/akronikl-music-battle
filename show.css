@@ -1,6 +1,6 @@
 *{box-sizing:border-box} [hidden]{display:none!important}
 :root{color-scheme:dark;--gold:#ffdb95;--red:#fa3a4f;--ice:#50c8ff}
-html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#010611;color:#fff;font-family:"Segoe UI",Arial,sans-serif}
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;width:100%;height:100%;margin:0;overflow:hidden;background:#010611;color:#fff;font-family:"Segoe UI",Arial,sans-serif}
 body{display:grid;place-items:center;user-select:none;-webkit-tap-highlight-color:transparent}
 #show{font-size:min(1.77778vw,3.1605vh);position:relative;width:min(100vw,177.77778vh);height:min(100vh,56.25vw);overflow:hidden;isolation:isolate;background:#031232}
 #scenery,#stage,#board,#fx,#cut,#shade,#curtains,#dialog{position:absolute;inset:0;width:100%;height:100%}
@@ -63,12 +63,23 @@ button svg{height:1.22em;width:1.22em;flex-shrink:0;fill:none;stroke:currentColo
 #bars{height:1.7em;width:15em;display:flex;justify-content:center;align-items:center;gap:.13em}
 #bars i{display:block;border-radius:.3em;background:linear-gradient(#fff6ce,#ffbe43);height:18%;width:.15em;transition:height .12s}
 .playing{gap:.64em}
-.answers{width:88%;display:grid;gap:.43em}
+.answers{width:88%;display:grid;grid-template-columns:minmax(0,1fr);gap:.43em}
+.answers button{width:100%;min-width:0}
 .answers button{font-size:.91em;white-space:normal;line-height:1.22;padding:.54em 1em;min-height:2.48em;border-color:#91b8e9e0}
 .answers button:disabled{background:#7b1327;opacity:.74;text-decoration:line-through}
 .answers button b{position:absolute;left:1em;color:var(--gold)}
-.answers span{margin:0 1.6em}
-.answer-title{font-size:1.97em;overflow-wrap:anywhere}
+.answers span{display:block;flex:1 1 auto;min-width:0;margin:0 1.6em;white-space:normal;word-break:normal;overflow-wrap:break-word;hyphens:none}
+.answer-title{font-size:1.97em}
+/* Flex auto widths plus an animated inline-block used to wrap even short answers
+   on Android. Lay out against the whole centre column. Reserve emergency breaks
+   for imported metadata with an unbroken token wider than that column. */
+.screen>h1,.screen>h2,.screen>h3,.screen>.artist,.screen>.summaryText{
+ width:100%;min-width:0;word-break:normal;overflow-wrap:break-word;hyphens:none
+}
+.screen>.artist,.screen>.summaryText{max-width:23em}
+.screen>h1,.screen>h2,.screen>h3,#lower strong{text-wrap:wrap}
+.screen>h2.shortAnswer{white-space:nowrap}
+#lower strong{width:81%;overflow-wrap:break-word}
 .artist{font-weight:600;font-size:1.15em}
 .badge{border-radius:2em;color:#fff0be;letter-spacing:.04em;font-size:.82em;background:#0b1b3fe0;border:1px solid #d4a65b;padding:.48em 1.2em}
 #dialog{display:grid;place-items:center;background:#000b20bb;backdrop-filter:blur(12px);z-index:10}
@@ -119,7 +130,6 @@ button:enabled:active{transform:scale(.96)}
 #stage h3{letter-spacing:-.023em;line-height:1.09;text-wrap:balance}
 .answers button{border-radius:.82em;padding:.64em .88em;background:linear-gradient(98deg,#102f5bfa,#06132df7 85%);box-shadow:0 .28em .6em #02091d99,inset 0 1px #def3ff40}
 .answers button b{left:.62em;display:grid;place-items:center;width:1.66em;height:1.66em;border-radius:.51em;background:#bbd8ff1a}
-.answers span{overflow-wrap:anywhere}
 .buzz{border-radius:1em}
 #timer.last strong{color:#ffab97}
 #entry .sub{backdrop-filter:blur(12px);padding:.59em 1.25em}
@@ -181,7 +191,7 @@ button:enabled:active{transform:scale(.96)}
 .buzz span{display:flex;align-items:center;justify-content:center;gap:.35em;font-size:.88em;overflow-wrap:anywhere;line-height:1.12;max-width:100%;text-shadow:0 .07em .18em #04152b99}
 .buzz small{color:#fff}
 #stage .squad{gap:.88em}
-#stage .squad h1,#stage .screen h1{overflow-wrap:anywhere;max-width:100%;line-height:1.03;font-size:2.45em}
+#stage .squad h1,#stage .screen h1{max-width:100%;line-height:1.03;font-size:2.45em}
 .sealTeam{position:relative;display:grid;place-items:center;width:6.2em;height:6.2em;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 32% 13%,var(--clr),var(--deep) 78%);border:.08em solid #ffe8b6;box-shadow:0 0 0 .19em #051a33,0 0 0 .23em #fac275,0 0 2.7em var(--clr),inset 0 .17em .4em #fff4}
 .sealTeam svg{width:58%;height:58%;stroke-width:1.3;color:#fffcee;filter:drop-shadow(0 .16em .2em #0004)}
 .sealTeam:after{content:"";position:absolute;inset:-.66em;border:1px solid #fff4cbab;border-radius:50%;animation:bloom 2.4s ease-out infinite}
@@ -218,7 +228,7 @@ button:enabled:active{transform:scale(.96)}
 .gameTile strong{font-size:1.08em}
 .gameTile small{font-size:.81em;white-space:normal;line-height:1.28;min-height:2.56em;display:flex;align-items:center;justify-content:center;max-width:92%;color:#eef6ff;font-weight:500}
 .gameLink{font-size:.78em;font-weight:700;display:flex;gap:.28em;align-items:center;color:#ffdf99}
-.challenge h2{font-size:1.86em;max-width:100%;overflow-wrap:anywhere}
+.challenge h2{font-size:1.86em;max-width:100%}
 #stage .challenge h3{line-height:1.22;font-size:1.32em}
 #stage .challenge .summaryText{font-size:.94em}
 .ornaments{display:flex;gap:.5em;justify-content:center;margin:.58em 0 .36em}
@@ -259,7 +269,7 @@ button:enabled:active{transform:scale(.96)}
 .gameTile.focus .gameMark,.gameTile:hover .gameMark{transform:scale(1.085) rotate(-8deg)}
 .gamesDoor.focus svg,.gamesDoor:hover svg{transform:rotate(-10deg) scale(1.1)}
 .modal.steady{animation:none}
-.titlePart{display:inline-block;max-width:100%;vertical-align:baseline}
+.titlePart{display:inline-block;white-space:nowrap;word-break:normal;overflow-wrap:normal;vertical-align:baseline}
 h1.titleMotion,h2.titleMotion{background:none;color:#ffdc8b}
 h1 .titlePart,h2 .titlePart{background:linear-gradient(#fffbe6 5%,#ffe4a6 37%,#ffbd51 75%,#fff3cf 98%);background-clip:text;-webkit-background-clip:text;color:transparent;padding:.08em .075em .12em;margin:-.08em -.075em -.12em}
 @media(prefers-reduced-motion:no-preference){

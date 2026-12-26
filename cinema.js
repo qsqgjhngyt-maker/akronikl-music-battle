@@ -6,6 +6,7 @@ function clearReel(){
  reel=null
  movie.onended=movie.onplaying=movie.onerror=movie.ontimeupdate=null
  movie.pause()
+ if(tvMode&&movie.hasAttribute('src')){movie.removeAttribute('src');movie.load()}
  advance.hidden=true
  el('show').classList.remove('inFilm')
  focusIndex=0
@@ -24,6 +25,7 @@ function fly(key,kind,caption,done,err){
    level()
    if(!f){stage.classList.add('returned');motion.chapter()}
    f?.();syncHosts();useFocus()
+   if(phase==='final'&&!reel)finishShowFX()
  }
  lower.replaceChildren()
  if(caption){

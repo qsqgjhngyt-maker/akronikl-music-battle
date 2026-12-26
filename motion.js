@@ -1,11 +1,20 @@
 'use strict'
+// The bridge can be unavailable when the LAN server is offline. The bundled
+// WebView must still get the same lightweight effects in that case.
+const tvMode=!!window.BattleTV||location.pathname.startsWith('/android_asset/')
+let quietTV=false
+if(tvMode){
+ document.documentElement.classList.add('tv')
+ try{quietTV=localStorage.getItem('ny.quietTV')==='on'}catch{}
+ document.documentElement.classList.toggle('quietTV',quietTV)
+}
 // All scenery is local. Only the visual layers move. Game and remote state stay live.
 const motion=(()=>{
  const worlds=document.getElementById('worlds')
  const bridge=document.getElementById('bridge')
  const root=document.getElementById('show')
  let live=null
- const art=['family','friends','boughs','games','crest','tools'].map(key=>{const img=new Image();img.src='assets/'+key+'.webp';return img})
+ const art=(tvMode?['crest','tools']:['family','friends','boughs','games','crest','tools']).map(key=>{const img=new Image();img.src='assets/'+key+'.webp';return img})
  const skyline={
   family:[[0,0],[230,0],[230,345],[278,410],[303,413],[348,393],[393,411],[440,421],[463,414],[497,394],[535,402],[585,382],[604,373],[621,379],[634,368],[656,374],[683,370],[722,383],[758,386],[777,381],[804,387],[834,405],[898,416],[921,415],[955,404],[965,405],[995,392],[1012,397],[1027,385],[1041,392],[1066,395],[1088,382],[1120,397],[1153,400],[1180,408],[1216,402],[1267,428],[1308,429],[1367,416],[1411,432],[1419,356],[1493,380],[1480,275],[1561,76],[1672,0]],
   friends:[[0,0],[130,0],[282,221],[318,355],[349,489],[338,545],[416,547],[438,531],[449,548],[472,555],[498,579],[577,568],[606,552],[616,537],[630,505],[640,537],[676,561],[694,585],[804,584],[883,538],[893,477],[903,537],[979,581],[1001,588],[1181,570],[1245,563],[1267,576],[1333,563],[1376,576],[1397,445],[1413,304],[1432,445],[1461,547],[1493,486],[1570,224],[1672,50]]
@@ -31,7 +40,10 @@ const motion=(()=>{
   ridge.before(h)
   world.dataset.title=title
  }
- function retire(node,t){if(reduceMotion.matches)node.remove();else setTimeout(()=>node.remove(),t)}
+ function retire(node,t){
+  if(reduceMotion.matches||quietTV)node.remove()
+  else setTimeout(()=>node.remove(),tvMode?Math.min(t,390):t)
+ }
  function build(art,title,kicker){
   const w=document.createElement('div')
   w.className='panorama';w.dataset.art=art
@@ -73,7 +85,7 @@ const motion=(()=>{
   live=null
   root.classList.remove('exploring')
   delete dialog.dataset.world;delete dialog.dataset.view
-  if(instant||!w||reduceMotion.matches){worlds.replaceChildren();if(!instant)syncHosts();return}
+  if(instant||!w||reduceMotion.matches||quietTV){worlds.replaceChildren();if(!instant)syncHosts();return}
   for(const child of [...worlds.children])if(child!==w)child.remove()
   w.classList.remove('arriving','reverseIn')
   w.classList.add('returning')
@@ -118,7 +130,7 @@ const motion=(()=>{
   if(state==='home'&&live)close(true)
  }
  function chapter(){
-  if(reduceMotion.matches)return
+  if(reduceMotion.matches||tvMode)return
   const old=el('flare')
   if(old)old.remove()
   const gloss=document.createElement('div')

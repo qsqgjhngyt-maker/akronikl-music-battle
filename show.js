@@ -27,6 +27,7 @@ const lan=nativePad||location.protocol==='http:'&&/^\/\d{6}\/$/.test(location.pa
 let padURL='', feed,revision=0
 let lib=atHome?window.HOME_TRACKS:festival, size=5, scores=[0,0], deck=[],pos=0,q,phase='',team=-1,blocked=-1,muted=false,paused=false,epoch=0,ready=false
 let timer=0,limit=0,end=0,saved=0,timeoutFn,dialogName='',focusIndex=0,toastId,blink=0
+let startEffects=()=>{}
 let currentScene='',celebrate=0,clipLimit=0,clipStart=0,ctx,player,voiceEnd=null,delayId
 const sizes=[1,3,5,8,11]
 const timed=()=>['listening','answer','acting','memorize'].includes(phase)
@@ -148,7 +149,7 @@ function transition(state){
 }
 // Keep accessible titles intact. Only animate short, plain-text titles.
 function titleMotion(root){
- if(reduceMotion.matches)return
+ if(tvMode||reduceMotion.matches)return
  for(const title of root.querySelectorAll('h1,h2,h3,#lower strong')){
   if(title.childElementCount||!title.textContent.trim()||title.textContent.length>70)continue
   const words=title.textContent.split(/(\s+)/)
@@ -167,13 +168,18 @@ function titleMotion(root){
 function show(s){
  stage.classList.remove('returned')
  const prev=stage.firstElementChild
- if(prev?.classList.contains('screen')&&performance.now()-Number(prev.dataset.live)>320&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(!tvMode&&prev?.classList.contains('screen')&&performance.now()-Number(prev.dataset.live)>320&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   const ghost=prev.cloneNode(true)
   ghost.classList.add('depart')
   ghost.querySelectorAll('[id],button').forEach(b=>{b.removeAttribute('id');b.removeAttribute('data-action');b.tabIndex=-1})
   el('exit').replaceChildren(ghost);setTimeout(()=>ghost.remove(),185)
  }
- stage.innerHTML=s;stage.dataset.page=phase;titleMotion(stage)
+ stage.innerHTML=s;stage.dataset.page=phase
+ if(phase==='result'){
+  const answer=stage.querySelector('h2')
+  if(answer&&/^\S{1,11}$/.test(answer.textContent))answer.classList.add('shortAnswer')
+ }
+ titleMotion(stage)
  const label=stage.querySelector('.eyebrow')
  if(label&&phase==='final')label.insertAdjacentHTML('afterbegin',decoration('trophy'))
  if(label&&q&&['memorize','card','listening'].includes(phase)&&q.kind!=='signal')label.insertAdjacentHTML('afterbegin',motion.emblem(q.kind))
@@ -192,11 +198,14 @@ function hud(active=-1){
  board.innerHTML='<div class="hud">'+side(0)+'<div class="centerhud">'+(q?((q.extra?'Задание':q.r===3?'Финал':'Раунд '+(q.r+1))+' &nbsp;·&nbsp; '+q.n+' / '+q.count):'Финал')+'</div>'+side(1)+'</div>'
  board.querySelectorAll('.score').forEach((node,i)=>{
   const from=lastScore[i],to=scores[i]
-  if(to<=from||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  if(to<=from||quietTV||reduceMotion.matches)return
   node.parentElement.classList.add('pulse')
   const start=performance.now()
+  let previousFrame=0
   function count(t){
     if(!node.isConnected)return
+    if(tvMode&&previousFrame&&t-previousFrame<45){requestAnimationFrame(count);return}
+    previousFrame=t
     const p=Math.min(1,Math.max(0,(t-start)/630))
     node.textContent=Math.round(to-(to-from)*(1-p)**3)
     if(p<1)requestAnimationFrame(count)
@@ -223,8 +232,9 @@ function dismiss(instant=false){motion.close(instant===true);dialog.hidden=true;
 function setup(){
  const opt=sizes.map(n=>button('size-'+n,n*4,n===size?'picked':'')).join('')
  const n=Math.min(4*size,lib.length),more=4*size-n
+ const visuals=tvMode?button('effects','Эффекты · '+(quietTV?'минимум':'лёгкие'),quietTV?'':'picked'):''
  const summary='Музыкальных фрагментов — '+n+(more?', вопросов о музыке — '+more:'')+'.'
- modal('setup',brow('Музыкальное шоу')+'<h2>Две команды</h2><p>Нажмите 1 за «'+esc(names[0])+'» или 2 за «'+esc(names[1])+'». На пульте используйте стрелки и ОК. На ответ даётся 10 секунд, на перехват — 7.</p><div class="opt">Заданий за игру '+opt+'</div><p class="small">'+summary+'<br>Сначала идут несыгранные задания.</p><div class="opt">'+button('hosts','Мимика ведущих · '+(reduceMotion.matches?'снижено движение':liveHosts?'вкл':'выкл'),liveHosts&&!reduceMotion.matches?'picked':'','',reduceMotion.matches?'disabled':'')+'</div><div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
+ modal('setup',brow('Музыкальное шоу')+'<h2>Две команды</h2><p>Нажмите 1 за «'+esc(names[0])+'» или 2 за «'+esc(names[1])+'». На пульте используйте стрелки и ОК. На ответ даётся 10 секунд, на перехват — 7.</p><div class="opt">Заданий за игру '+opt+'</div><p class="small">'+summary+'<br>Сначала идут несыгранные задания.</p><div class="opt">'+button('hosts','Мимика ведущих · '+(reduceMotion.matches?'снижено движение':liveHosts?'вкл':'выкл'),liveHosts&&!reduceMotion.matches?'picked':'','',reduceMotion.matches?'disabled':'')+visuals+'</div><div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
 }
 let imported=[],stored=true,reading=true
 const selection='newyear.library'
@@ -370,7 +380,7 @@ function nextRound(){
    else roll(q.rule[4])
    prepare(q)
  }
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return done()
+ if(quietTV||reduceMotion.matches)return done()
  motion.round(q);blink=setTimeout(done,2420)
 }
 async function prepare(item){
@@ -408,7 +418,13 @@ function clock(seconds,fn,progress){
    const left=Math.max(0,(end-performance.now())/1000)
    if(!el('timer'))return
    progress?.(left)
-   el('seconds').textContent=Math.ceil(left);el('arc').style.strokeDashoffset=301.6*(1-left/limit);el('timer').classList.toggle('last',left<3)
+   const digits=el('seconds'),label=String(Math.ceil(left))
+   if(digits.textContent!==label)digits.textContent=label
+   if(!tvMode||!tick.lastDraw||performance.now()-tick.lastDraw>=125||!left){
+    el('arc').style.strokeDashoffset=301.6*(1-left/limit)
+    tick.lastDraw=performance.now()
+   }
+   el('timer').classList.toggle('last',left<3)
    if(left<=0){clearInterval(timer);timer=0;fn()}
  }
  timer=setInterval(tick,70)
@@ -443,7 +459,7 @@ async function listen(){
  const duration=q.r===3?3:12
  playTrack(q.r===1,duration,()=>{
    phase='listening';ready=true;games.mark(q)
-   show(screen(brow(q.rule[0])+'<h3>'+q.rule[1]+'</h3>'+timerHTML()+'<div id="bars">'+'<i></i>'.repeat(43)+'</div>'+games.buzzers(),'playing'))
+   show(screen(brow(q.rule[0])+'<h3>'+q.rule[1]+'</h3>'+timerHTML()+'<div id="bars">'+'<i></i>'.repeat(tvMode?19:43)+'</div>'+games.buzzers(),'playing'))
    clock(duration+(q.r===3?5:3),()=>reveal(-1,'time'))
    if(q.r===3)blink=setTimeout(()=>{if(phase==='listening'&&!paused)tune.pause()},3000)
    broadcast()
@@ -474,7 +490,7 @@ function reveal(winner,remark){
  transition('result')
  if(winner>=0){
   const before=scores[winner]-scores[1-winner]
-  scores[winner]+=q.rule[5];celebrate=performance.now()+2100
+  scores[winner]+=q.rule[5];celebrate=performance.now()+(tvMode?1450:2100);startEffects()
   remark=before<0&&before+q.rule[5]>0?'lead':pos%2?'yes2':'yes'
  }
  hud(winner)
@@ -490,7 +506,7 @@ function reveal(winner,remark){
  say(remark);playTrack(false,16)
 }
 function finale(){
- transition('final');scene('finale');hud();celebrate=Infinity
+ transition('final');scene('finale');hud();celebrate=tvMode?0:Infinity
  const win=scores[0]===scores[1]?-1:scores[1]>scores[0]?1:0
  show(screen(brow(win<0?'Победили обе команды':'Победители')+(win<0?'':'<div class="sealTeam winnerMark" '+clubStyle(win)+'>'+clubIcon(win)+'</div>')+'<h1>'+esc(names[win]||'Ничья!')+'</h1><h2>'+scores.join(' : ')+'</h2><p>С Новым годом!</p>'+button('home','Сыграть ещё','primary','replay')))
  theme(true);roll(win<0?'tie':(names[win]===kit.titles[win]?'win':'crown')+win)
@@ -526,6 +542,11 @@ function act(s){
  case 'start':start();break
  case 'begin':begin();break
  case 'setup':setup();break
+ case 'effects':
+  if(!tvMode)break
+  quietTV=!quietTV;document.documentElement.classList.toggle('quietTV',quietTV)
+  try{localStorage.setItem('ny.quietTV',quietTV?'on':'off')}catch{}
+  setup();focusIndex=buttons().findIndex(b=>b.dataset.action==='effects');useFocus();break
  case 'hosts':liveHosts=!liveHosts;try{localStorage.setItem('ny.hosts',liveHosts?'on':'off')}catch{}syncHosts();setup();focusIndex=buttons().findIndex(b=>b.dataset.action==='hosts');useFocus();break
  case 'size':size=i;try{localStorage.setItem('ny.size',size)}catch{}setup();focusIndex=buttons().findIndex(b=>b.dataset.action===s);useFocus();break
  case 'library':library();break
@@ -536,7 +557,7 @@ function act(s){
  case 'fast':
   if(phase==='intro'||phase==='rulesfilm')nextRound()
   else if(phase==='round')listen()
-  else if(phase==='final'){clearReel();level();focusIndex=0;useFocus()}
+  else if(phase==='final'){clearReel();level();syncHosts();finishShowFX();focusIndex=0;useFocus()}
   break
  case 'pad':pad();break
  case 'editor':openEditor(i);break
@@ -691,21 +712,35 @@ function stageLights(g){
   g.restore()
  }
 }
+function finishShowFX(){
+ if(tvMode&&phase==='final'){celebrate=performance.now()+5000;startEffects()}
+}
 function effects(){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(reduceMotion.matches)return
  const cv=el('fx'),g=cv.getContext('2d')
- cv.width=1440;cv.height=810
- const light=stageLights(g)
- const particles=Array.from({length:238},(_,i)=>({x:Math.random()*1440,y:Math.random()*810,a:Math.random()*6.28,d:Math.random()*1.8+.35,color:['#fbe185','#f4b337','#fff3b9','#99d7ff'][i%4]}))
- let prev=0
+ cv.width=tvMode?640:1440;cv.height=tvMode?360:810
+ g.setTransform(cv.width/1440,0,0,cv.height/810,0,0)
+ const light=tvMode?null:stageLights(g)
+ const particles=Array.from({length:tvMode?60:238},(_,i)=>({x:Math.random()*1440,y:Math.random()*810,a:Math.random()*6.28,d:Math.random()*1.8+.35,color:['#fbe185','#f4b337','#fff3b9','#99d7ff'][i%4]}))
+ let prev=0,painted=false,scheduled=false
+ startEffects=()=>{
+  if(!scheduled&&!quietTV){scheduled=true;requestAnimationFrame(frame)}
+ }
  function frame(now){
-  requestAnimationFrame(frame)
-  if(now-prev<32||paused||document.hidden||motion.active()||reduceMotion.matches)return
-  const dt=Math.min((now-prev)/32,2);prev=now
-  g.clearRect(0,0,1440,810)
-  light(now/1000)
+  scheduled=false
   const fire=now<celebrate
-  for(let i=0;i<(fire?238:85);i++){
+  // TV already decodes the full-screen host movie. Composite only short
+  // celebrations, then leave a clean, idle canvas between answers.
+  if(tvMode&&(!fire||quietTV)){
+   if(painted){g.clearRect(0,0,1440,810);painted=false}
+   return
+  }
+  startEffects()
+  if(now-prev<(tvMode?47:32)||paused||!appActive||document.hidden||motion.active()||reduceMotion.matches||reel||phase==='intro'||phase==='cut')return
+  const dt=Math.min((now-prev)/32,2);prev=now
+  g.clearRect(0,0,1440,810);painted=true
+  if(light)light(now/1000)
+  for(let i=0;i<(fire?particles.length:85);i++){
    const s=particles[i]
    s.a+=.016*dt*s.d;s.x=(s.x+dt*(.5+Math.sin(s.a)*.65)+1440)%1440
    s.y=(s.y+dt*(fire?3:1)*s.d)%815
@@ -716,12 +751,17 @@ function effects(){
    else{g.beginPath();g.arc(s.x,s.y,s.d,0,Math.PI*2);g.fill()}
   }
  }
- requestAnimationFrame(frame)
+ if(!tvMode)startEffects()
 }
 setInterval(()=>{
- if(phase!=='listening'||paused)return
+ if(phase!=='listening'||paused||quietTV||document.hidden||!appActive)return
  const bar=el('bars');if(!bar)return
- for(let i=0;i<bar.children.length;i++)bar.children[i].style.height=(tune.paused?12:14+Math.random()*81*(1-Math.abs(i-21)/32))+'%'
-},130)
+ const n=bar.children.length
+ for(let i=0;i<n;i++){
+  const h=tune.paused?12:14+Math.random()*81*(1-Math.abs(i-(n-1)/2)/(n*.75))
+  if(tvMode)bar.children[i].style.transform='scaleY('+(h/100)+')'
+  else bar.children[i].style.height=h+'%'
+ }
+},tvMode?170:130)
 home();restore();connect();effects()
-for(const name of ['studio','aurora','disco','finale']){const img=new Image();img.src='assets/'+name+'.webp'}
+if(!tvMode)for(const name of ['studio','aurora','disco','finale']){const img=new Image();img.src='assets/'+name+'.webp'}
