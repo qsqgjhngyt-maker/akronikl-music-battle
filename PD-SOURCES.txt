@@ -1,5 +1,8 @@
-Встроенные музыкальные фрагменты: собственное монофоническое исполнение мелодий,
-не записи современных артистов. Транспонированные сокращённые фразы.
+Праздничная коллекция
+Двенадцать новых стереоаранжировок по старинным нотным изданиям.
+Использованы сокращённые, местами транспонированные фразы.
+Инструменты GeneralUser GS 2.0.3, рендер TinySoundFont.
+
 Jingle, Bells — Songs of Service (1918), №139, аранжировка 1911:
 https://hymnary.org/hymn/SoS1918/139
 Silent Night — Rodeheaver Collection for Male Voices (1916), №76:
@@ -8,4 +11,16 @@ Joy to the World — His Praise (1916), №138:
 https://www.hymnary.org/hymn/HP1916/138
 Für Elise — Ludwig Nohl, Neue Briefe Beethovens, Cotta (1867), pp.28–33:
 https://imslp.org/wiki/Fur_elise
-Рендер: scripts/render_public_domain.py
+Deck the Halls — The Song Book (1866), p.325
+https://imslp.org/wiki/Deck_the_Halls_%28Welsh_Folk_Music%29
+O Tannenbaum — Musikalisches Schulgesangbuch, Leipzig, Reclam (1824), No.202
+https://imslp.org/wiki/O_Tannenbaum_%28Hudson%2C_Robert_A.%29
+Auld Lang Syne — G. Thomson, A Collection of Original Scottish Airs, 3rd set (1799)
+https://s9.imslp.org/files/imglnks/usimg/6/6e/IMSLP93355-PMLP192599-Dicionary_of_Music.pdf#page=665
+Ода к радости — Л. ван Бетховен, Симфония № 9, op.125, финал. Mainz, Schott (1826), plate 2322
+https://imslp.org/wiki/Symphony_No.9%2C_Op.125_%28Beethoven%2C_Ludwig_van%29
+Марш, Танец феи Драже, Трепак и Вальс цветов — П. И. Чайковский, сюита «Щелкунчик», op.71a.
+Переложение для фортепиано. Москва, Юргенсон [1892]. IMSLP №57454, стр. 8, 13, 16, 30 файла.
+https://s9.imslp.org/files/imglnks/usimg/f/f1/IMSLP57454-PMLP03607-Tchaikovsky_op71_Nutcracker_%28pf%29.pdf
+
+Фонограммы из личных архивов в публичный выпуск не входят.

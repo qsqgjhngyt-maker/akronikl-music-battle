@@ -24,18 +24,19 @@ const screen=(s,c='')=>'<section class="screen '+c+'">'+s+'</section>'
 const brow=s=>'<div class="eyebrow">'+s+'</div>'
 const short=s=>s.replace(/ \((?:Live|Новогодняя версия)\)$/i,'').trim()
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const demo=[['Jingle Bells','Джеймс Пирпонт','jingle'],['Тихая ночь','Франц Грубер','silent'],['К Элизе','Людвиг ван Бетховен','elise'],['Радуйся, мир','Лоуэлл Мейсон','joy']].map(([title,artist,id])=>({title,artist,src:'assets/pd-'+id+'.mp3'}))
+const advance=el('advance')
 const rounds=[
  ['Узнай песню','Название песни','Угадайте песню по отрывку. Кто первым нажмёт на кнопку, тот и отвечает.','studio','one',100],
  ['Ледяная перемотка','Какая песня звучит наоборот?','Мы развернули запись задом наперёд. Узнаете песню?','aurora','two',150],
  ['Голос танцпола','Кто поёт?','Назовите исполнителя. Вспомните, чей голос вы слышите.','disco','three',200],
  ['Три секунды','Узнайте песню за три секунды','Всего три секунды музыки и один шанс у каждой команды.','finale','four',300]
 ]
-const trial=['Узнай мелодию','Что звучит?','Четыре мелодии. Нажмите кнопку своей команды и выберите название.','studio','demo',100]
+const speedRound=['На ускорении','Какая мелодия звучит?','Ускорили запись на четверть. Узнайте мелодию по первым нотам.','disco','demo',200]
 const atHome=!!window.HOME_TRACKS?.length
-const lan=location.protocol==='http:'&&/^\/\d{6}\/$/.test(location.pathname)
+const nativePad=!!window.BattleTV
+const lan=nativePad||location.protocol==='http:'&&/^\/\d{6}\/$/.test(location.pathname)
 let padURL='', feed,revision=0
-let lib=atHome?window.HOME_TRACKS:demo, size=3, scores=[0,0], deck=[],pos=0,q,phase='',team=-1,blocked=-1,muted=false,paused=false,epoch=0,ready=false
+let lib=atHome?window.HOME_TRACKS:festival, size=3, scores=[0,0], deck=[],pos=0,q,phase='',team=-1,blocked=-1,muted=false,paused=false,epoch=0,ready=false
 let timer=0,limit=0,end=0,saved=0,timeoutFn,dialogName='',focusIndex=0,toastId,blink=0
 let currentScene='',celebrate=0,clipLimit=0,clipStart=0,ctx,player,voiceEnd=null,delayId
 const bed=new Audio(), voice=new Audio(), tune=new Audio()
@@ -52,7 +53,9 @@ function audioOn(){
  if(ctx?.state==='suspended'&&!paused)ctx.resume().catch(()=>{})
 }
 function level(){
- bed.volume=muted?0:(voiceEnd?.active ? .13 : .42)
+ movie.muted=muted
+ movie.volume=muted?0:1
+ bed.volume=muted?0:(voiceEnd?.active||reel?.speaking ? .115 : .43)
  voice.volume=muted?0:.98
  tune.volume=muted?0:(voiceEnd?.active ? .12 : .87)
 }
@@ -67,29 +70,52 @@ function say(id,after){
  voice.play().catch(()=>{if(voiceEnd===item)delayId=setTimeout(finish,1500)})
 }
 function theme(win=false){
- if(!atHome)return
- bed.src='assets/music/'+(win?'win':'theme')+'.mp3';bed.loop=!win;level();bed.play().catch(()=>{})
+ bed.src=atHome?'assets/music/'+(win?'win':'theme')+'.mp3':'assets/gala/'+(win?'trepak':'deck')+'.mp3';bed.loop=!win;level();bed.play().catch(()=>{})
 }
 function stopTune(){tune.pause();tune.onended=tune.ontimeupdate=tune.onerror=null;clipLimit=0}
 function transition(state){
- epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
+ clearReel();epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
  clearTimeout(blink);blink=0
- if(state!=='intro')el('curtains').classList.remove('go')
+ if(state!=='intro')el('curtains').classList.remove('go','hold')
  if(state!=='cut'){cut.pause();cut.classList.remove('go')}
  if(phase!=='final')celebrate=0
 }
 function show(s){
- stage.innerHTML=s;toolbar();focusIndex=0;useFocus();broadcast()
+ stage.classList.remove('returned')
+ const prev=stage.firstElementChild
+ if(prev?.classList.contains('screen')&&performance.now()-Number(prev.dataset.live)>320&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const ghost=prev.cloneNode(true)
+  ghost.classList.add('depart')
+  ghost.querySelectorAll('[id],button').forEach(b=>{b.removeAttribute('id');b.removeAttribute('data-action');b.tabIndex=-1})
+  el('exit').replaceChildren(ghost);setTimeout(()=>ghost.remove(),185)
+ }
+ stage.innerHTML=s;if(stage.firstElementChild)stage.firstElementChild.dataset.live=performance.now();toolbar();focusIndex=0;useFocus();broadcast()
 }
 function toolbar(){
  const playing=['listening','answer'].includes(phase)
  tools.innerHTML=(playing?icon('pause','pause','Пауза'):'')+(lan&&phase==='home'?icon('pad','phone','Пульты команд'):'')+icon('volume',muted?'mute':'sound',muted?'Включить звук':'Выключить звук')+icon('fullscreen','full','На весь экран')
 }
+let lastScore=[0,0]
 function hud(active=-1){
  const side=i=>'<div class="team '+(i?'blue ':'')+(i===active?'active':'')+'">'+svg(i?'snow':'star')+'<span>'+names[i]+'</span><b class="score">'+scores[i]+'</b></div>'
- board.innerHTML='<div class="hud">'+side(0)+'<div class="centerhud">'+(q?((lib===demo?'Разминка':q.r===3?'Финал':'Раунд '+(q.r+1))+' &nbsp;·&nbsp; '+q.n+' / '+q.count):'Финал')+'</div>'+side(1)+'</div>'
+ board.innerHTML='<div class="hud">'+side(0)+'<div class="centerhud">'+(q?((q.r===3?'Финал':'Раунд '+(q.r+1))+' &nbsp;·&nbsp; '+q.n+' / '+q.count):'Финал')+'</div>'+side(1)+'</div>'
+ board.querySelectorAll('.score').forEach((node,i)=>{
+  const from=lastScore[i],to=scores[i]
+  if(to<=from||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  node.parentElement.classList.add('pulse')
+  const start=performance.now()
+  function count(t){
+    if(!node.isConnected)return
+    const p=Math.min(1,Math.max(0,(t-start)/630))
+    node.textContent=Math.round(to-(to-from)*(1-p)**3)
+    if(p<1)requestAnimationFrame(count)
+  }
+  count(start)
+ })
+ lastScore=scores.slice()
 }
 function home(){
+ lastScore=[0,0]
  transition('home');paused=false;dialog.hidden=true;bed.pause();board.innerHTML='';scene('cover');scores=[0,0];q=null
  show('<div id="entry">'+button('start','Начать шоу','primary','play')+'<div class="row">'+button('setup','Настройки','sub','settings')+button('library','Музыка','sub','music')+'</div></div>')
 }
@@ -97,12 +123,37 @@ function modal(name,s){dialogName=name;dialog.innerHTML='<div class="modal">'+s+
 function dismiss(){dialog.hidden=true;dialog.innerHTML='';dialogName='';focusIndex=0;useFocus()}
 function setup(){
  const opt=[1,3,5,8].map(n=>button('size-'+n,n*4,n===size?'picked':'','',4*n>lib.length?'disabled':'')).join('')
- modal('setup',brow('Правила игры')+'<h2>Две команды</h2><p>Слушайте песню. Нажмите <b>1</b> за Огоньки или <b>2</b> за Снежинок. На пульте выберите команду стрелками и нажмите ОК.</p><p>На ответ даётся 10 секунд. Если ошибётесь, у соперников будет 7 секунд на перехват.</p>'+(lib===demo?'<p class="small">Сейчас доступна разминка. Добавьте песни для четырёх конкурсов.</p>':'<div class="opt">Песен за игру &nbsp;'+opt+'</div>')+'<div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
+ modal('setup',brow('Правила игры')+'<h2>Две команды</h2><p>Слушайте песню. Нажмите <b>1</b> за Огоньки или <b>2</b> за Снежинок. На пульте выберите команду стрелками и нажмите ОК.</p><p>На ответ даётся 10 секунд. Если ошибётесь, у соперников будет 7 секунд на перехват.</p>'+('<div class="opt">Песен за игру &nbsp;'+opt+'</div>')+'<div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
+}
+let imported=[],stored=true,reading=true
+const selection='newyear.library'
+function choose(collection){
+ lib=collection
+ size=[1,3,5,8].filter(n=>n<=size&&4*n<=lib.length).pop()||1
+ try{localStorage.setItem(selection,lib===festival?'festival':lib===imported?'mine':'home')}catch{}
+}
+async function restore(){
+ try{
+  const rows=await vault.read()
+  imported=rows.map(t=>({...t,user:true,src:URL.createObjectURL(t.blob)}))
+  const id=localStorage.getItem(selection)
+  if(phase==='home'&&id==='mine'&&imported.length>=4)choose(imported)
+  if(phase==='home'&&id==='festival')choose(festival)
+ }catch{stored=false}
+ reading=false
+ if(!dialog.hidden&&dialogName==='library')library()
 }
 function library(note=''){
- modal('library',brow('Фонотека')+'<h2>'+(lib===demo?'Четыре мелодии':lib.length+' '+(lib.length%10===1&&lib.length%100!==11?'запись':[2,3,4].includes(lib.length%10)&&![12,13,14].includes(lib.length%100)?'записи':'записей'))+'</h2><p>'+(lib===demo?'Для разминки уже есть четыре классические мелодии. Для полного шоу выберите от четырёх песен.':'Готовы четыре конкурса. В одной партии песни не повторяются.')+'</p><p class="small">Выберите ZIP или аудиофайлы с названиями «Исполнитель - Песня». Их можно добавить сразу несколько. Файлы остаются на устройстве до закрытия страницы.</p>'+(note?'<p>'+esc(note)+'</p>':'')+'<div class="row">'+button('files','Добавить музыку','primary','music')+button('back','Готово')+'</div>'+((atHome&&lib!==window.HOME_TRACKS)||(!atHome&&lib!==demo)?button('resetLib',atHome?'Вернуть домашнюю подборку':'Вернуть разминку','sub'):''))
+ const option=(id,list,title)=>button('lib-'+id,title+' · '+list.length,lib===list?'picked':'','',list.length<4?'disabled':'')
+ const heading=lib===festival?'Праздничная коллекция':lib===imported?'Мои песни':'Домашняя подборка'
+ modal('library',brow('Фонотека')+'<h2>'+heading+'</h2><div class="opt">'+option('gala',festival,'Праздничная')+(atHome?option('home',window.HOME_TRACKS,'Домашняя'):'')+option('mine',imported,'Мои песни')+'</div><p>'+(lib===festival?'12 инструментальных мелодий. Второй раунд звучит наоборот, третий — на скорости, а в финале всего три секунды.':'Четыре раунда без повторов. В третьем конкурсе угадайте исполнителя.')+'</p><p class="small">Добавьте от 4 песен в ZIP или выберите файлы «Исполнитель - Песня». '+(stored?'Песни сохраняются в этом браузере. Очистка данных сайта удалит их.':'В этом окне песни доступны до перезагрузки.')+'</p>'+(note?'<p class="notice">'+esc(note)+'</p>':'')+'<div class="row">'+button('files',reading?'Открываем…':'Добавить музыку','','music',reading?'disabled':'')+button('back','Готово','primary')+'</div>'+(imported.length?button('resetLib','Удалить мои песни','sub'):''))
 }
-let imported=[]
+async function removeSongs(){
+ try{await vault.clear()}catch{if(stored)return library('Браузер не дал очистить фонотеку.')}
+ imported.forEach(t=>URL.revokeObjectURL(t.src))
+ if(lib===imported)choose(atHome?window.HOME_TRACKS:festival)
+ imported=[];library('Мои песни удалены.')
+}
 async function loadFiles(files){
  if(!files.length)return
  modal('busy','<h2>Читаем фонотеку…</h2>')
@@ -112,7 +163,7 @@ async function loadFiles(files){
      const s=name.split(/[\\/]/).pop().replace(/\.(mp3|m4a|ogg|wav)$/i,'').trim()
      if(!s||blob.size<4000||blob.size>32000000||imported.length>=120||imported.some(x=>x.name===s))return
      const a=s.split(/\s+[-–—]\s+/)
-     imported.push({name:s,title:(a.length>1?a.slice(1).join(' - '):s).slice(0,66),artist:a.length>1?a[0].slice(0,55):'',src:URL.createObjectURL(blob),user:true})
+     imported.push({blob,name:s,title:(a.length>1?a.slice(1).join(' - '):s).slice(0,66),artist:a.length>1?a[0].slice(0,55):'',src:URL.createObjectURL(blob),user:true})
    }
    for(const f of files){
      if(f.size>450000000)throw Error('Архив больше 450 МБ')
@@ -126,18 +177,34 @@ async function loadFiles(files){
        for(const [name,bytes] of Object.entries(data))add(name,new Blob([bytes],{type:'audio/'+(/\.mp3$/i.test(name)?'mpeg':name.split('.').pop())}))
      }else if(/\.(mp3|m4a|ogg|wav)$/i.test(f.name))add(f.name,f)
    }
-   if(imported.length>=4){lib=imported;size=Math.min(size,lib.length>=12?3:1)}
-   library(imported.length<4?'Добавлено '+imported.length+' из необходимых четырёх.':'Добавлено '+(imported.length-old))
- }catch{library('Не удалось прочитать архив. Попробуйте выбрать MP3 отдельно.')}
+ }catch{
+   for(const t of imported.splice(old))URL.revokeObjectURL(t.src)
+   el('files').value=''
+   return library('Не удалось прочитать архив. Попробуйте выбрать MP3 отдельно.')
+ }
+ if(imported.length>=4)choose(imported)
+ try{
+   await vault.save(stored?imported.slice(old):imported)
+   stored=true
+   navigator.storage?.persist?.().catch(()=>{})
+ }catch{stored=false}
+ library(imported.length<4?'Добавлено '+imported.length+' из необходимых четырёх.':(stored?'Сохранено в браузере · ':'Только до перезагрузки · ')+imported.length)
  el('files').value=''
 }
 el('files').onchange=e=>loadFiles([...e.target.files])
 function pad(){
- if(!padURL)return toast('Запустите игру через домашний сервер')
+ if(nativePad){padURL=BattleTV.url();broadcast()}
+ if(!padURL)return toast('Подключите экран и телефоны к одной сети Wi-Fi')
  const qr=qrcode(0,'M');qr.addData(padURL);qr.make()
  modal('pad',brow('Домашняя сеть')+'<h2>Кнопки команд</h2><div id="qr">'+qr.createSvgTag({cellSize:4,scalable:true})+'</div><p>Отсканируйте код двумя телефонами в той же сети Wi-Fi. На каждом выберите свою команду.</p><span class="small">'+esc(padURL)+'</span>'+button('back','Готово','primary'))
 }
+window.receivePad=(id,t,c)=>{
+ if(paused||id!==revision)return
+ if(c===-1)buzz(t)
+ else if(team===t)pick(c)
+}
 function connect(){
+ if(nativePad){padURL=BattleTV.url();broadcast();return}
  if(!lan)return
  feed=new EventSource('events?host=yes')
  feed.onmessage=e=>{
@@ -151,10 +218,11 @@ function broadcast(){
  revision++
  if(!padURL)return
  const msg={id:revision,phase:paused?'pause':phase,scores,team,blocked,options:phase==='answer'?q.options:[]}
+ if(nativePad){BattleTV.state(JSON.stringify({...msg,seq:revision}),revision,msg.phase,team,blocked);return}
  fetch('state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)}).catch(()=>{})
 }
 function build(){
- const per=lib===demo?4:Math.min(size,Math.floor(lib.length/4))
+ const per=Math.min(size,Math.floor(lib.length/4))
  const pool=shuffle(lib),seen=[]
  const hits=/елочка|ёлочка|юность|снежинк|мандаринк|игрушк|венера|last christmas|jingle bells|новогодняя \(live\)|танцпол везде/i
  const take=r=>{
@@ -162,15 +230,15 @@ function build(){
    if(!choices.length)choices=pool
    const vocal=t=>t.artist&&!/Phil Ginzburg|Ajoura|DJ Valer|Алексей Батыченко|Stashion|BASXHKZIR/i.test(t.artist)
    if(r===2&&choices.some(vocal))choices=choices.filter(vocal)
-   if(lib!==demo&&(r===1||r===3||!seen.length)&&choices.some(t=>hits.test(t.title)))choices=choices.filter(t=>hits.test(t.title))
+   if(lib!==festival&&(r===1||r===3||!seen.length)&&choices.some(t=>hits.test(t.title)))choices=choices.filter(t=>hits.test(t.title))
    const t=choices[0];pool.splice(pool.indexOf(t),1);seen.push(short(t.title).toLowerCase());return t
  }
- const groups=lib===demo?[0]:[0,1,2,3]
+ const groups=[0,1,2,3]
  deck=[]
  for(const r of groups)for(let i=0;i<per;i++){
    const track=take(r)
-   const byArtist=r===2&&track.artist&&new Set(lib.map(t=>t.artist).filter(Boolean)).size>=3
-   const rule=lib===demo?trial:r===2&&!byArtist?['Танцпол','Узнайте песню','Как называется эта песня?','disco','demo',200]:rounds[r]
+   const byArtist=lib!==festival&&r===2&&track.artist&&new Set(lib.map(t=>t.artist).filter(Boolean)).size>=3
+   const rule=r===2&&!byArtist?speedRound:rounds[r]
    const value=x=>byArtist?x.artist:short(x.title)
    const same=s=>s.toLowerCase().replace(/ё/g,'е').trim()
    const correct=value(track),alt=[]
@@ -184,25 +252,26 @@ function build(){
  }
 }
 function start(){
- dismiss();build();pos=0;scores=[0,0];team=blocked=-1;transition('intro');scene('studio');el('curtains').classList.add('go');theme()
+ dismiss();build();pos=0;scores=[0,0];team=blocked=-1;transition('intro');scene('studio');el('curtains').classList.add('go','hold')
  const intro=i=>{
   show(screen(brow(i?'Снегурочка':'Дед Мороз')+'<h2>'+(i?'Кто быстрее?':'Добрый вечер, друзья!')+'</h2><p>'+(i?'Нажмите кнопку своей команды, как только узнаете песню.':'Проверим, кто из вас лучше всех знает новогодние песни?')+'</p><div class="teams"><span class="badge">1 &nbsp; Огоньки</span><span class="badge">2 &nbsp; Снежинки</span></div>'+button('skip','К конкурсам','sub','next')))
   say('intro'+i,()=>i?nextRound():intro(1))
  }
- blink=setTimeout(()=>intro(0),700);stage.innerHTML='';toolbar();broadcast()
+ stage.innerHTML='';toolbar();broadcast()
+ fly('opening','','',nextRound,()=>{el('curtains').classList.remove('hold');theme();intro(0)})
 }
 function nextRound(){
  bed.pause();q=deck[pos];team=blocked=-1
  if(!q)return finale()
  if(q.n!==1)return listen()
  transition('cut');board.innerHTML=stage.innerHTML='';toolbar();broadcast()
- if(atHome){bed.src='assets/music/win.mp3';bed.loop=false;bed.volume=muted?0:.35;bed.play().catch(()=>{})}
+ {bed.src=atHome?'assets/music/win.mp3':'assets/gala/flowers.mp3';bed.loop=false;bed.volume=muted?0:.35;bed.play().catch(()=>{})}
  const done=()=>{
    if(phase!=='cut')return
    bed.pause();transition('round');scene(q.rule[3]);hud()
-   show(screen(brow(lib===demo?'Разминка':q.r===3?'Суперфинал':'Раунд '+(q.r+1))+'<h2>'+q.rule[0]+'</h2><p>'+q.rule[2]+'</p><div class="badge">'+q.rule[5]+' очков за ответ</div>'+button('listen','Слушать','primary','play')))
-   if(q.r===3&&scores[0]!==scores[1])say('catch',()=>say(q.rule[4]))
-   else say(q.rule[4])
+   show(screen(brow(q.r===3?'Суперфинал':'Раунд '+(q.r+1))+'<h2>'+q.rule[0]+'</h2><p>'+q.rule[2]+'</p><div class="badge">'+q.rule[5]+' очков за ответ</div>'+button('listen','Слушать','primary','play')))
+   if(q.r===3&&scores[0]!==scores[1])say('catch',()=>roll(q.rule[4]))
+   else roll(q.rule[4])
    prepare(q)
  }
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return done()
@@ -212,20 +281,24 @@ function nextRound(){
 async function prepare(item){
  if(item.r!==1||item.reverse||item.pending)return item.pending
  item.pending=(async()=>{
-   if(location.protocol==='file:'&&item.track.local){
+   if(item.track.gala){item.reverse=item.track.src.replace('/gala/','/gala/rev-');return}
+   if(item.track.local){
      item.reverse=item.track.src.replace('/t','/r');return
    }
    if(!ctx)throw Error('AudioContext')
    const raw=await fetch(item.track.src).then(r=>r.arrayBuffer())
    const buffer=await ctx.decodeAudioData(raw)
    const sr=buffer.sampleRate
-   item.offset=item.track.user?Math.min(36,Math.floor(buffer.duration*.23)):0
+   item.offset=item.track.user&&buffer.duration>30?Math.min(36,Math.floor(buffer.duration*.23)):0
    const n=Math.max(1,Math.floor(Math.min(buffer.duration-item.offset,12)*sr))
-   const wav=new ArrayBuffer(44+n*2),v=new DataView(wav)
+   const channels=Math.min(2,buffer.numberOfChannels),stride=2*channels
+   const wav=new ArrayBuffer(44+n*stride),v=new DataView(wav)
    function str(i,s){for(let k=0;k<s.length;k++)v.setUint8(i+k,s.charCodeAt(k))}
-   str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*2,true)
-   const a=buffer.getChannelData(0)
-   for(let i=0;i<n;i++)v.setInt16(44+2*i,Math.max(-1,Math.min(1,a[item.offset*sr+n-1-i]))*32767,true)
+   str(0,'RIFF');v.setUint32(4,36+n*stride,true);str(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,channels,true);v.setUint32(24,sr,true);v.setUint32(28,sr*stride,true);v.setUint16(32,stride,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*stride,true)
+   for(let ch=0;ch<channels;ch++){
+     const a=buffer.getChannelData(ch)
+     for(let i=0;i<n;i++)v.setInt16(44+stride*i+2*ch,Math.max(-1,Math.min(1,a[item.offset*sr+n-1-i]))*32767,true)
+   }
    item.reverse=URL.createObjectURL(new Blob([wav],{type:'audio/wav'}))
  })().catch(()=>{item.failed=true})
  return item.pending
@@ -250,8 +323,9 @@ function playTrack(reverse=false,duration=12,ok=()=>{},error=()=>{}){
  clipLimit=duration
  tune.onloadedmetadata=()=>{
    if(token!==epoch)return
-   clipStart=(!reverse&&q.track.user)?Math.min(36,Math.floor(tune.duration*.23)):0
+   clipStart=(!reverse&&q.track.user&&tune.duration>30)?Math.min(36,Math.floor(tune.duration*.23)):0
    if(clipStart)tune.currentTime=clipStart
+   tune.playbackRate=q.rule===speedRound&&phase==='loading'?1.25:1
    tune.ontimeupdate=()=>{if(clipLimit&&tune.currentTime>=clipStart+clipLimit)tune.pause()}
    level();tune.play().then(()=>{if(token===epoch)ok()}).catch(()=>{if(token===epoch)error()})
  }
@@ -311,7 +385,7 @@ function finale(){
  transition('final');scene('finale');hud();celebrate=Infinity
  const win=scores[0]===scores[1]?-1:scores[1]>scores[0]?1:0
  show(screen(brow(win<0?'Победили обе команды':'Победители')+'<h1>'+ (names[win]||'Ничья!')+'</h1><h2>'+scores.join(' : ')+'</h2><p>С Новым годом!</p>'+button('home','Сыграть ещё','primary','replay')))
- theme(true);say(win<0?'tie':'win'+win)
+ theme(true);roll(win<0?'tie':'win'+win)
 }
 
 let previous=[]
@@ -340,7 +414,14 @@ function act(s){
  case 'size':size=i;setup();focusIndex=buttons().findIndex(b=>b.dataset.action===s);useFocus();break
  case 'library':library();break
  case 'files':el('files').click();break
- case 'resetLib':imported.forEach(t=>URL.revokeObjectURL(t.src));imported=[];lib=atHome?window.HOME_TRACKS:demo;size=3;library();break
+ case 'lib':choose(k==='gala'?festival:k==='mine'?imported:window.HOME_TRACKS);library();break
+ case 'resetLib':modal('confirmClear','<h2>Удалить мои песни?</h2><p>Из фонотеки этого браузера исчезнут выбранные песни. Ваши файлы на устройстве останутся.</p>'+button('library','Отмена','primary')+button('remove','Удалить','sub'));break
+ case 'remove':removeSongs();break
+ case 'fast':
+  if(phase==='intro')nextRound()
+  else if(phase==='round')listen()
+  else if(phase==='final'){clearReel();level();focusIndex=0;useFocus()}
+  break
  case 'pad':pad();break
  case 'back':dismiss();break
  case 'volume':muted=!muted;level();toolbar();useFocus();break
@@ -360,7 +441,7 @@ function act(s){
    home();break
  }
 }
-function buttons(){return [...document.querySelectorAll(dialog.hidden?'#stage button:not(:disabled),#tools button:not(:disabled)':'#dialog button:not(:disabled)')]}
+function buttons(){if(dialog.hidden&&!advance.hidden)return [advance,...tools.querySelectorAll('button')];return [...document.querySelectorAll(dialog.hidden?'#stage button:not(:disabled),#tools button:not(:disabled)':'#dialog button:not(:disabled)')]}
 function useFocus(){
  const a=buttons();if(!a.length)return
  if(focusIndex<0||focusIndex>=a.length)focusIndex=0
@@ -382,7 +463,7 @@ function move(dx,dy){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
- if(!b||b.disabled)return
+ if(!b||b.disabled||!b.dataset.action)return
  if(e.detail)document.body.classList.remove('keys')
  act(b.dataset.action)
 })
@@ -396,7 +477,7 @@ document.addEventListener('keydown',e=>{
  document.body.classList.add('keys');useFocus()
  if(key==='Escape'||key==='Backspace'){
   if(paused)resume()
-  else if(!dialog.hidden)dismiss()
+  else if(!dialog.hidden){if(dialogName!=='busy')dismiss()}
   else if(phase==='intro')nextRound()
   else if(phase==='listening'||phase==='answer')pauseGame()
   else if(phase!=='home'&&phase!=='cut')modal('menu','<h2>Выйти из игры?</h2>'+button('back','Остаться','primary')+button('home','В главное меню','sub'))
@@ -441,5 +522,5 @@ setInterval(()=>{
  const bar=el('bars');if(!bar)return
  for(let i=0;i<bar.children.length;i++)bar.children[i].style.height=(tune.paused?12:14+Math.random()*81*(1-Math.abs(i-21)/32))+'%'
 },130)
-home();connect();effects()
+home();restore();connect();effects()
 for(const name of ['studio','aurora','disco','finale']){const img=new Image();img.src='assets/'+name+'.webp'}

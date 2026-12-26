@@ -1,34 +1,94 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кнопка команды</title>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#040c21"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>Кнопка команды · Новогодняя битва</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 10%,#173f75,#03091c 70%);font:600 18px system-ui;color:white;text-align:center;min-height:100svh;padding:5vh 5vw;user-select:none}
-h1{font:700 36px Georgia;color:#ffdd92;margin:.25em}p{min-height:1.6em}button{display:block;border:2px solid #ffdf99;background:linear-gradient(#c42c47,#620520);border-radius:28px;color:white;width:100%;margin:16px auto;padding:1.2em;font:inherit;touch-action:manipulation}.b{background:linear-gradient(#1973c8,#072f69)}.buzz{height:min(68vw,45vh);width:min(68vw,45vh);font-size:1.35em;border-radius:50%;box-shadow:0 0 35px #ffdf9944,inset 0 0 28px #fff3}
-button:disabled{opacity:.4}#back{font-size:14px;background:none;border:0;color:#bccce1}.top{color:#f3dca6;font-size:12px;letter-spacing:.2em}
-</style>
-<div class="top">НОВОГОДНЯЯ БИТВА</div><h1>Ваша команда</h1><p></p><main></main><button id="back" hidden>Сменить команду</button>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{--clr:#ff415f;--deep:#850627;--glow:#ff235540;color:#fff;background:radial-gradient(ellipse at 50% 42%,#14305e,#040c21 80%);margin:0;padding: max(6vh,env(safe-area-inset-top)) 7vw max(3vh,env(safe-area-inset-bottom));text-align:center;font:600 18px system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;min-height:98vh;min-height:100svh;display:flex;flex-direction:column;align-items:center}
+.b,body.blue{--clr:#219dff;--deep:#093885;--glow:#269dff55}
+header{font-size:12px;letter-spacing:.21em;color:#ffdb95;display:flex;align-items:center;gap:1em}
+header:before,header:after{content:'';width:2em;height:1px;background:linear-gradient(90deg,transparent,#ffdb95)}
+header:after{transform:rotate(180deg)}
+h1{font-size:clamp(31px,10vw,52px);letter-spacing:-.045em;margin:3vh 0 .18em;line-height:1.12}
+#score{font-variant-numeric:tabular-nums;color:#e8f4ff;font-size:22px;margin:.5em 0}
+main{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:16px;width:min(100%,430px);margin:1em 0}
+button{border:1px solid #f2e4c99e;display:block;width:100%;border-radius:20px;background:linear-gradient(158deg,var(--clr),var(--deep));box-shadow:inset 0 2px 2px #ffffff45,0 5px 0 #0005,0 8px 28px var(--glow);color:white;font:inherit;font-weight:700;padding:1.08em;touch-action:manipulation;transition:transform .14s;overflow-wrap:anywhere}
+button:active{transform:scale(.96)}button:disabled{opacity:.38}
+.buzz{width:min(68vw,42vh);height:min(68vw,42vh);border-radius:50%;font-size:clamp(24px,7vw,42px);padding:0;box-shadow:inset 0 3px 4px #fffa,inset 0 -10px 8px #0003,0 0 0 7px #090f24,0 0 0 8px #f3dc9b,0 0 0 20px var(--glow),0 10px 65px var(--glow);background:radial-gradient(circle at 42% 25%,var(--clr),var(--deep) 94%)}
+.wait{opacity:.47;box-shadow:inset 0 3px 8px #fffb,0 0 0 8px #0b1530,0 0 0 9px #6585a9}
+#status{margin:0 0 1em;color:#ffdf9c;font-size:16px;min-height:1.4em}
+#back{font-size:15px;background:none;border:0;box-shadow:none;color:#c1d5f1;font-weight:500;padding:.8em}
+[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){main button:not(.buzz),#status{animation:rise .26s ease-out backwards}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
+@media(orientation:landscape) and (max-height:540px){body{padding:3vh 6vw}header{display:none}h1{margin:0;font-size:24px}#score{font-size:16px;margin:.15em}main{flex-direction:row;max-width:100%;width:100%;margin:8px 0}#status{margin:0}button{padding:.65em;font-size:14px}.buzz{width:42vh;height:42vh;font-size:20px}}
+</style></head><body>
+<header>НОВОГОДНЯЯ БИТВА</header><h1>Ваша команда</h1><div id="score"></div>
+<main></main><div id="status" role="status"></div><button id="back" hidden>Сменить команду</button>
 <script>
 const $=s=>document.querySelector(s),names=['Огоньки','Снежинки'],box=$('main')
 let team=null,state={phase:'off',scores:[0,0]},busy=false
-const events=new EventSource('events')
-events.onmessage=e=>{state=JSON.parse(e.data);busy=false;draw()}
-events.onerror=()=>{state.phase='off';draw()}
-function button(label,f,cls,disabled=false){let b=document.createElement('button');b.textContent=label;b.className=cls;b.disabled=disabled;b.onclick=f;box.append(b)}
-function join(i){team=i;draw()}
+try{const value=sessionStorage.getItem('team');if(value==='0'||value==='1')team=+value}catch{}
+function update(next){
+ if(next.seq===state.seq&&next.phase===state.phase)return
+ state=next;busy=false;draw()
+}
+const offline=()=>update({phase:'off',scores:[0,0]})
+if(location.search.includes('poll=1')){
+ let handle,active=false
+ async function poll(){
+  if(document.hidden||active)return
+  clearTimeout(handle);active=true
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),2400)
+  try{
+   const r=await fetch('snapshot',{cache:'no-store',signal:ctl.signal})
+   if(!r.ok)throw Error()
+   update(await r.json())
+  }catch{offline()}finally{clearTimeout(t);active=false;handle=setTimeout(poll,state.phase==='off'?1100:170)}
+ }
+ document.addEventListener('visibilitychange',poll);poll()
+}else{
+ let events
+ function open(){
+   events?.close();events=new EventSource('events')
+   events.onmessage=e=>update(JSON.parse(e.data))
+   events.onerror=offline
+ }
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)open()})
+ open()
+}
+function button(label,f,cls,disabled=false){
+ const b=document.createElement('button')
+ b.textContent=label;b.className=cls;b.disabled=disabled;b.onclick=f;box.append(b)
+}
+function join(i){team=i;try{sessionStorage.setItem('team',String(i))}catch{}draw()}
 $('#back').onclick=()=>join(null)
 async function act(choice){
  if(busy)return
+ const seq=state.seq
  busy=true;navigator.vibrate?.(35)
- try{const r=await fetch('press',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({choice,team,seq:state.seq})})
- if(!r.ok)busy=false}catch{busy=false}
+ try{
+   const r=await fetch('press',{method:'POST',headers:{'Content-Type':'application/json'},body:location.search.includes('poll=1')?[team,choice,seq].join(','):JSON.stringify({choice,team,seq})})
+   if(!r.ok&&seq===state.seq)busy=false
+ }catch{busy=false}
+ setTimeout(()=>{if(state.seq===seq)busy=false},1200)
 }
 function draw(){
  box.replaceChildren();$('#back').hidden=team===null
+ document.body.classList.toggle('blue',team===1)
  $('h1').textContent=names[team]||'Ваша команда'
- $('p').textContent=state.phase==='off'?'Ждём экран шоу…':state.scores.join('  •  ')
+ $('#score').textContent=state.phase==='off'?'Подключаемся…':state.scores.join('  ·  ')
+ const status=$('#status')
+ status.textContent=state.phase==='off'?'Проверьте Wi-Fi и код на экране':'Выберите свою команду'
  if(team===null)return names.forEach((n,i)=>button(n,()=>join(i),i?'b':''))
- const c=team?'b':''
- if(state.phase==='answer'&&state.team===team)state.options.forEach((s,i)=>button(s,()=>act(i),c,i===state.blocked))
- else if(state.phase==='listening')button('Я знаю!',()=>act(-1),'buzz '+c)
- else box.textContent=state.phase==='answer'?'Отвечают соперники':state.phase==='final'?'Игра завершена':'Смотрите на экран'
+ if(state.phase==='answer'&&state.team===team){
+   state.options.forEach((s,i)=>button(s,()=>act(i),'',i===state.blocked))
+   status.textContent='Ваш ответ'
+ }else{
+   const ready=state.phase==='listening'
+   button('Я знаю!',()=>act(-1),ready?'buzz':'buzz wait',!ready)
+   if(state.phase!=='off')status.textContent=({answer:'Отвечают соперники',final:'Игра завершена',pause:'Пауза',listening:'Узнали песню? Нажимайте!',home:'Ждём начала игры'})[state.phase]||'Смотрите на экран'
+ }
 }
 draw()
-</script></html>
+</script></body></html>

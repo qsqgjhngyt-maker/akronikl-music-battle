@@ -54,7 +54,7 @@ const app=http.createServer((req,res)=>{
     }catch{end(400)}
    });return
  }
- if(!/^(?:index\.html|show\.(?:css|js)|qrcode\.js|fflate\.js|pad\.html|assets\/(?:voice\/|music\/)?[\w-]+\.(?:js|webp|mp3|mp4))$/.test(file))return end(404)
+ if(!/^(?:index\.html|show\.(?:css|js)|(?:qrcode|cinema|vault)\.js|fflate\.js|pad\.html|assets\/(?:voice\/|music\/|film\/|gala\/)?[\w-]+\.(?:js|webp|mp3|mp4))$/.test(file))return end(404)
  const src=path.join(__dirname,file)
  fs.stat(src,(e,st)=>{
    if(e||!st.isFile())return end(404)

@@ -96,3 +96,65 @@ button svg{height:1.22em;width:1.22em;flex-shrink:0;fill:none;stroke:currentColo
 #cut{z-index:4;object-fit:cover;opacity:0;transition:opacity .24s ease}
 #cut.go{opacity:1}
 @media (prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}#curtains,.beams,#fx{display:none}}
+
+/* Телевизионные титры и монтаж */
+:root{--ease:cubic-bezier(.18,.75,.18,1)}
+#exit{position:absolute;inset:0;pointer-events:none;display:flex;justify-content:center;text-align:center}
+.screen{animation:none}
+#stage .screen>*,#entry>*{animation:arrive .48s var(--ease) .045s backwards}
+#stage .screen>:nth-child(2),#entry .row{animation-delay:.105s}
+#stage .screen>:nth-child(3){animation-delay:.16s}
+#stage .screen>:nth-child(n+4){animation-delay:.205s}
+#stage .playing>.teams,#stage .screen>.answers{animation:none}
+#stage .answers button,#stage .teams button{animation:arrive .32s var(--ease) backwards}
+#stage .answers button:nth-child(2){animation-delay:.038s}
+#stage .answers button:nth-child(3){animation-delay:.076s}
+#stage .eyebrow:before,#stage .eyebrow:after{animation:lineIn .61s var(--ease) .04s backwards}
+@keyframes lineIn{from{opacity:0;width:0}}
+@keyframes arrive{from{opacity:0;transform:translateY(.52em)}to{opacity:1;transform:none}}
+.depart{animation:leave .18s ease-in both}
+@keyframes leave{to{opacity:0;transform:translateY(-.5em) scale(.98)}}
+.team.pulse{animation:scoreUp .77s var(--ease)}
+@keyframes scoreUp{30%{transform:scale(1.075);box-shadow:0 0 1.7em #ffc860,inset 0 0 1.1em #ffda8e88}100%{transform:none}}
+.team.pulse b{animation:bright .88s ease}
+@keyframes bright{25%{filter:drop-shadow(0 0 .35em #ffd47a) brightness(1.55)}}
+button:enabled:hover{transform:translateY(-.07em)}
+button:enabled:active{transform:scale(.96)}
+#stage h3{letter-spacing:-.023em;line-height:1.09;text-wrap:balance}
+.answers button{border-radius:.82em;padding:.64em .88em;background:linear-gradient(98deg,#102f5bfa,#06132df7 85%);box-shadow:0 .28em .6em #02091d99,inset 0 1px #def3ff40}
+.answers button b{left:.62em;display:grid;place-items:center;width:1.66em;height:1.66em;border-radius:.51em;background:#bbd8ff1a}
+.answers span{overflow-wrap:anywhere}
+.buzz{border-radius:1em}
+#timer.last strong{color:#ffab97}
+#entry .sub{backdrop-filter:blur(12px);padding:.59em 1.25em}
+#entry{gap:.76em}
+#curtains{z-index:7}
+#cut{z-index:8}
+#presenter,#lower{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .24s ease}
+#presenter{display:block;object-fit:cover;width:100%;height:100%;z-index:3;background:#030816}
+#lower{z-index:4;top:auto;padding:6% 6% 5.7%;background:linear-gradient(transparent,#000a20c2 64%,#010820e6);display:flex;flex-direction:column;align-items:start;gap:.34em}
+#presenter.on,#lower.on{opacity:1}
+#lower.on{transition-duration:.45s}
+#lower span{color:var(--gold);font-size:.75em;letter-spacing:.19em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:.75em}
+#lower span:before{content:'';display:block;width:2.3em;height:.11em;background:linear-gradient(90deg,#eba33c,#ffebaf)}
+#lower strong{font-size:2.24em;font-weight:750;letter-spacing:-.04em;line-height:1.1;text-shadow:0 .08em .33em #0008}
+#lower.on span{animation:credit .62s .09s var(--ease) backwards}
+#lower.on strong{animation:credit .65s .21s var(--ease) backwards}
+@keyframes credit{from{opacity:0;transform:translateX(-.78em)}}
+#advance{position:absolute;right:4.3%;bottom:15%;z-index:6;animation:arrive .55s var(--ease) backwards;backdrop-filter:blur(14px)}
+#tools{z-index:6}
+#show.inFilm #stage,#show.inFilm #board{opacity:0;visibility:hidden}
+#stage,#board{transition:opacity .32s}
+#show.inFilm #tools{opacity:.65}
+#show.inFilm #tools:focus-within{opacity:1}
+#dialog .notice{color:var(--gold)}
+#dialog .opt{flex-wrap:wrap;justify-content:center}
+#dialog .opt button{font-size:.93em}
+@media (prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}}
+
+
+#curtains.hold div{animation-play-state:paused}
+#stage.returned .screen>*{animation-name:fromFilm}
+@keyframes fromFilm{from{transform:translateY(.5em);opacity:0}to{transform:none;opacity:1}}
+#stage .screen .eyebrow{line-height:1.32}
+@media (prefers-reduced-motion:no-preference){#dialog:not([hidden]){animation:veil .26s ease backwards}@keyframes veil{from{opacity:0}}}
