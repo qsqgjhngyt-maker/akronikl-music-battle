@@ -141,11 +141,11 @@ function draw(){
    status.textContent='Ваш ответ'
  }else{
    const ready=state.phase==='listening'
-   button('Я знаю!',()=>act(-1),ready?'buzz':'buzz wait',!ready)
+   button(state.signal?'Ловлю!':'Я знаю!',()=>act(-1),ready?'buzz':'buzz wait',!ready)
    if(state.phase==='home'){
     if(!club.ready||mine[team]===club.saved)button(club.ready?'Изменить команду':'Настроить команду',edit,'change')
     status.textContent=club.ready?'Вы готовы! Ждём начала шоу':'Назовите команду и выберите эмблему'
-   }else if(state.phase!=='off')status.textContent=({answer:'Отвечают соперники',final:'Игра завершена',pause:'Пауза',listening:'Узнали песню? Нажимайте!',home:'Ждём начала игры'})[state.phase]||'Смотрите на экран'
+   }else if(state.phase!=='off')status.textContent=({answer:'Отвечают соперники',final:'Игра завершена',pause:'Пауза',listening:state.signal?'Ждите золотую звезду на экране':state.quiz?'Знаете ответ? Нажимайте!':'Узнали песню? Нажимайте!',home:'Ждём начала игры'})[state.phase]||'Смотрите на экран'
  }
 }
 draw()

@@ -15,21 +15,21 @@ function clearReel(){
 const hasFilm=new Set(['one','two','three','four','demo','win0','win1','crown0','crown1','tie'])
 function fly(key,kind,caption,done,err){
  clearReel()
- const task={speaking:!!caption};reel=task
- advance.textContent=phase==='intro'?'К конкурсам  ›':phase==='round'?'Слушать  ›':'К итогам  ›'
+ const task={speaking:!!caption};reel=task;hosts.pause()
+ advance.textContent=phase==='rulesfilm'?'К игре  ›':phase==='intro'?'К конкурсам  ›':phase==='round'?'Слушать  ›':'К итогам  ›'
  advance.hidden=false;useFocus()
  const finish=f=>{
    if(task!==reel)return
    clearReel()
    level()
    if(!f)stage.classList.add('returned')
-   f?.();useFocus()
+   f?.();syncHosts();useFocus()
  }
  lower.replaceChildren()
  if(caption){
   const first=document.createElement('span'),second=document.createElement('strong')
   first.textContent=kind;second.textContent=caption
-  lower.append(first,second)
+  lower.append(first,second);titleMotion(lower)
  }
  movie.onended=()=>finish(done)
  movie.onerror=()=>finish(err)
@@ -46,7 +46,7 @@ function fly(key,kind,caption,done,err){
    if(movie.duration-movie.currentTime<.46)lower.classList.remove('on')
    if(movie.duration-movie.currentTime<.19)movie.classList.remove('on')
  }
- movie.src='assets/film/'+key+'.mp4'
+ movie.src='assets/film/'+key+'.mp4'+(location.protocol==='https:'?'?v=220':'')
  movie.muted=muted
  movie.volume=muted?0:1
  task.watchdog=setTimeout(()=>finish(err),5500)

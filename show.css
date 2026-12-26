@@ -131,10 +131,10 @@ button:enabled:active{transform:scale(.96)}
 #lower{z-index:4;top:auto;padding:6% 6% 5.7%;background:linear-gradient(transparent,#000a20c2 64%,#010820e6);display:flex;flex-direction:column;align-items:start;gap:.34em}
 #presenter.on,#lower.on{opacity:1}
 #lower.on{transition-duration:.45s}
-#lower span{color:var(--gold);font-size:.75em;letter-spacing:.19em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:.75em}
-#lower span:before{content:'';display:block;width:2.3em;height:.11em;background:linear-gradient(90deg,#eba33c,#ffebaf)}
+#lower>span{color:var(--gold);font-size:.75em;letter-spacing:.19em;text-transform:uppercase;font-weight:700;display:flex;align-items:center;gap:.75em}
+#lower>span:before{content:'';display:block;width:2.3em;height:.11em;background:linear-gradient(90deg,#eba33c,#ffebaf)}
 #lower strong{font-size:2.24em;font-weight:750;letter-spacing:-.04em;line-height:1.1;text-shadow:0 .08em .33em #0008}
-#lower.on span{animation:credit .62s .09s var(--ease) backwards}
+#lower.on>span{animation:credit .62s .09s var(--ease) backwards}
 #lower.on strong{animation:credit .65s .21s var(--ease) backwards}
 @keyframes credit{from{opacity:0;transform:translateX(-.78em)}}
 #advance{position:absolute;right:4.3%;bottom:15%;z-index:6;animation:arrive .55s var(--ease) backwards;backdrop-filter:blur(14px)}
@@ -197,3 +197,106 @@ button:enabled:active{transform:scale(.96)}
 #show.inFilm #tools{opacity:.93}
 #show.inFilm #tools .menuButton{background:#010b21d9}
 #tools .enableMusic{color:#ffe2a0;font-size:.74em;height:2.83em}
+/* Independent host performances and the game selector */
+#hosts{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none;transition:opacity .38s ease}
+#hosts.visible{opacity:1}
+@media(prefers-reduced-motion:reduce){#hosts{display:none}}
+#entry{top:66.5%;gap:.92em}
+#entry .gameModes{gap:.68em}
+#entry .gamesDoor{min-width:9em;color:#fff;font-weight:750;min-height:3em;background:linear-gradient(#195a9d,#0c3574 54%,#0b2353);border:.075em solid #ffd584;box-shadow:inset 0 .12em .28em #bdecff63,inset 0 -.13em .22em #010a2e88,0 .13em 0 #061736,0 .28em 1em #010618a6;letter-spacing:.06em;text-transform:uppercase;font-size:.96em;overflow:hidden}
+#entry .gamesDoor svg{width:1.52em;height:1.52em;color:#ffdf9a}
+#entry .primary{font-size:1.02em;padding:.8em 1.25em;min-width:12.5em}
+.modal.catalog{width:42em;gap:1em;padding:1.25em 1.7em 1em}
+.modal.catalog h2{font-size:1.88em}
+.gameShelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:.74em}
+.gameTile{padding:.85em .38em .75em;min-width:0;flex-direction:column;border-radius:1.12em;background:radial-gradient(ellipse at 50% 0,#1b6c8d,#0d284f 76%);border-color:#9de2ff55;gap:.39em}
+.gameTile.tone1,.gameTile.tone5{background:radial-gradient(ellipse at 50% 0,#994371,#391a43 80%);border-color:#ffbbc966}
+.gameTile.tone2,.gameTile.tone3{background:radial-gradient(ellipse at 50% 0,#1b7973,#073443 80%);border-color:#a2f5da66}
+.gameTile.tone4{background:radial-gradient(ellipse at 50% 0,#51448e,#211d51 80%);border-color:#d2d5ff66}
+.gameMark{display:grid;place-items:center;width:2.82em;height:2.82em;border-radius:50%;background:linear-gradient(165deg,#fff1b9,#e69a38);box-shadow:0 0 1.7em #ffdb7342,inset 0 .02em .12em white,0 .13em 0 #96501c;color:#57280c}
+.gameMark .crest{width:55%;height:55%}
+.gameTile strong{font-size:1.08em}
+.gameTile small{font-size:.81em;white-space:normal;line-height:1.28;min-height:2.56em;display:flex;align-items:center;justify-content:center;max-width:92%;color:#eef6ff;font-weight:500}
+.gameLink{font-size:.78em;font-weight:700;display:flex;gap:.28em;align-items:center;color:#ffdf99}
+.challenge h2{font-size:1.86em;max-width:100%;overflow-wrap:anywhere}
+#stage .challenge h3{line-height:1.22;font-size:1.32em}
+#stage .challenge .summaryText{font-size:.94em}
+.ornaments{display:flex;gap:.5em;justify-content:center;margin:.58em 0 .36em}
+.ornaments span{width:3.82em;height:3.82em;display:grid;place-items:center;position:relative;border-radius:50%;background:radial-gradient(circle at 32% 15%,#fff9 0%,var(--clr) 24%,var(--deep) 76%);border:1px solid #fff2;box-shadow:inset 0 0 .35em #fff8,0 .25em .55em #001;animation:arrive .35s var(--ease) backwards}
+.ornaments span:before{content:'';position:absolute;bottom:99%;width:.8em;height:.38em;border-radius:.18em .18em .05em .05em;background:linear-gradient(90deg,#bf722d,#ffe6aa,#cf8537)}
+.ornaments .crest{width:57%;height:57%;filter:drop-shadow(0 .12em .09em #0006)}
+.ornaments .empty{background:#061735ab;border:.1em dashed #ffdb96;box-shadow:none;font-weight:bold;color:var(--gold)}
+.ornaments .empty:before{display:none}
+#stage .playing.challenge{gap:.68em}
+#stage .challenge .buzz{font-size:.96em}
+#stage .challenge h2+.ornaments{margin-top:.87em}
+#stage .letters #prompt{font-size:1.7em;letter-spacing:.16em;color:var(--gold)}
+#digit{font-size:4.8em;font-weight:800;font-variant-numeric:tabular-nums;color:var(--gold)}
+#digit span{display:inline-block;animation:arrive .21s var(--ease) backwards}
+.forbidden{padding:.6em 1.2em;border:1px solid #fa8085;color:#ffe2e2;background:#770928c9;border-radius:.88em;font-weight:700;line-height:1.5}
+#stage #target{color:#dae4fa44;width:5em;height:5em;animation:none}
+#target .crest{width:100%;height:100%}
+#stage #target.lit{color:#ffe17a;filter:drop-shadow(0 0 1em #dc7d23)}
+.signal #timer{display:none}
+@media(prefers-reduced-motion:reduce){#digit span{animation:none}}
+/* Game shelf and broadcast titles */
+.gameHead{display:flex;justify-content:space-between;width:100%;align-items:center}
+.modal.catalog .gameHead h2{font-size:2.12em}
+.gameTabs{position:relative;border-radius:2em;padding:.18em;background:#03142ecc;border:1px solid #7293bc66;display:flex;box-shadow:inset 0 .17em .42em #01091cca}
+.gameTabs:before{content:'';position:absolute;inset:.18em auto .18em .18em;width:calc(50% - .18em);background:linear-gradient(#ffe5a0,#f4b94d);border-radius:2em;box-shadow:inset 0 .065em .1em #fff6d8,0 .08em .55em #ffa92d44;transition:transform .42s var(--ease)}
+.gameTabs.friends:before{transform:translateX(100%)}
+.gameTabs button.tab{color:#cde1ff;width:11.4em;min-height:2.68em;padding:.4em .55em;background:none;box-shadow:none;border-color:transparent;font-size:.85em;font-weight:700;transition:color .21s,transform .2s}
+.gameTabs .tab[aria-pressed=true]{color:#422208}
+.gameTabs .tab .crest{height:1.32em;width:1.32em}
+.gameTile{isolation:isolate;overflow:hidden;height:10.35em;justify-content:center}
+.gameTile .gameMark{flex-shrink:0}
+.gameTile:before,.gamesDoor:before{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(110deg,transparent 32%,#fff6 49%,transparent 64%);transform:translateX(-125%)}
+.gameTile:before{z-index:-1}
+.gameTile .gameLink svg,.gameTile .gameMark,#entry .gamesDoor svg{transition:transform .38s var(--ease)}
+.gameTile.focus,.gameTile:enabled:hover{border-color:var(--gold);transform:translateY(-.11em) scale(1.025);z-index:1}
+.gameTile:active{filter:brightness(1.4)}
+.gameTile.focus .gameLink svg,.gameTile:hover .gameLink svg{transform:translateX(.29em)}
+.gameTile.focus .gameMark,.gameTile:hover .gameMark{transform:scale(1.085) rotate(-8deg)}
+.gamesDoor.focus svg,.gamesDoor:hover svg{transform:rotate(-10deg) scale(1.1)}
+.modal.steady{animation:none}
+.titlePart{display:inline-block;max-width:100%;vertical-align:baseline}
+h1.titleMotion,h2.titleMotion{background:none;color:#ffdc8b}
+h1 .titlePart,h2 .titlePart{background:linear-gradient(#fffbe6 5%,#ffe4a6 37%,#ffbd51 75%,#fff3cf 98%);background-clip:text;-webkit-background-clip:text;color:transparent;padding:.08em .075em .12em;margin:-.08em -.075em -.12em}
+@media(prefers-reduced-motion:no-preference){
+ #stage .screen>h1.titleMotion,#stage .screen>h2.titleMotion,#stage .screen>h3.titleMotion,#lower.on strong.titleMotion{animation:none}
+ #stage .titlePart,#dialog .titlePart,#lower.on .titlePart{animation:wordReveal .51s var(--ease) calc(.06s + var(--beat)) backwards}
+ #lower.on .titlePart{animation-delay:calc(.13s + var(--beat))}
+ #stage .screen>.eyebrow{animation:strap .48s var(--ease) backwards}
+ #stage .screen>.badge{animation:badgeIn .47s var(--ease) .2s backwards}
+ #stage .answers button{animation:choiceIn .38s var(--ease) backwards}
+ #stage .answers button:nth-child(2){animation-delay:55ms}
+ #stage .answers button:nth-child(3){animation-delay:110ms}
+ #stage .answers button.focus,#stage .teams button.focus{animation:none}
+ #stage .answers button.focus b,#stage .answers button:hover b{animation:badgeIn .29s var(--ease)}
+ #stage #entry>.row{animation:none}
+ #entry .gameModes button{animation:badgeIn .53s var(--ease) 60ms backwards}
+ #entry .gameModes .gamesDoor{animation-delay:135ms}
+ #entry .sub{animation:arrive .44s var(--ease) .21s backwards}
+ #entry .sub:nth-child(2){animation-delay:.26s}
+ #entry .sub:nth-child(3){animation-delay:.31s}
+ .gameShelf{--dx:0px;--dy:.66em}
+ .gameShelf.fromRight{--dx:1.2em;--dy:0px}
+ .gameShelf.fromLeft{--dx:-1.2em;--dy:0px}
+ .gameTile{animation:tileIn .4s var(--ease) var(--beat) backwards}
+ .gameTile.focus{animation:none}
+ .gameTile.focus:before,.gameTile:hover:before,.gamesDoor.focus:before,.gamesDoor:hover:before{animation:sheen .7s var(--ease)}
+ .gameTile:active,.gameTile:enabled:active{transform:scale(.975)}
+ .gameTile .gameMark{animation:badgeIn .43s var(--ease) calc(40ms + var(--beat)) backwards}
+ #exit .depart .titlePart{animation:wordExit .15s ease-in both}
+ #dialog .modal:not(.steady)>.opt{animation:arrive .38s var(--ease) .12s backwards}
+ #dialog .modal:not(.steady)>.row{animation:arrive .41s var(--ease) .16s backwards}
+ #stage #target.lit{animation:catchLight .36s var(--ease)}
+}
+@keyframes wordReveal{from{opacity:0;clip-path:inset(0 0 99% 0);transform:translateY(.55em) rotate(1.2deg)}65%{opacity:1;clip-path:inset(-10%);transform:translateY(-.025em)}to{opacity:1;clip-path:inset(-12%);transform:none}}
+@keyframes wordExit{to{opacity:0;transform:translateY(-.26em)}}
+@keyframes sheen{to{transform:translateX(120%)}}
+@keyframes tileIn{from{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.94)}}
+@keyframes strap{from{opacity:0;transform:translateY(-.4em) scaleX(.89)}}
+@keyframes choiceIn{from{opacity:0;transform:translateX(-.92em)}}
+@keyframes badgeIn{0%{opacity:0;transform:translateY(.46em) scale(.9)}68%{opacity:1;transform:scale(1.035)}100%{transform:none}}
+@keyframes catchLight{0%{transform:scale(.86)}48%{transform:scale(1.25)}100%{transform:none}}

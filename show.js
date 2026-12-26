@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s), el=id=>document.getElementById(id)
 const stage=el('stage'), board=el('board'), dialog=el('dialog'), tools=el('tools'), cut=el('cut')
 
 const icons={
+ gamepad:'<path d="M8 6h8q3.7 0 4.5 4l1.35 6.4c.58 3.1-2.55 4.4-4.35 2.3L15.3 16H8.7l-2.2 2.7c-1.8 2.1-4.93.8-4.35-2.3L3.5 10Q4.3 6 8 6Z"/><path d="M6 11h4M8 9v4M15 12h.08M17.4 10h.08"/>',
  home:'<path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/>',
  play:'<path d="M6 3 21 12 6 21Z"/>', pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
  settings:'<path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="9.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/>',
@@ -37,9 +38,35 @@ const atHome=!!window.HOME_TRACKS?.length
 const nativePad=!!window.BattleTV
 const lan=nativePad||location.protocol==='http:'&&/^\/\d{6}\/$/.test(location.pathname)
 let padURL='', feed,revision=0
-let lib=atHome?window.HOME_TRACKS:festival, size=3, scores=[0,0], deck=[],pos=0,q,phase='',team=-1,blocked=-1,muted=false,paused=false,epoch=0,ready=false
+let lib=atHome?window.HOME_TRACKS:festival, size=5, scores=[0,0], deck=[],pos=0,q,phase='',team=-1,blocked=-1,muted=false,paused=false,epoch=0,ready=false
 let timer=0,limit=0,end=0,saved=0,timeoutFn,dialogName='',focusIndex=0,toastId,blink=0
 let currentScene='',celebrate=0,clipLimit=0,clipStart=0,ctx,player,voiceEnd=null,delayId
+const sizes=[1,3,5,8,11]
+const timed=()=>['listening','answer','acting','memorize'].includes(phase)
+const hosts=el('hosts'),reduceMotion=matchMedia('(prefers-reduced-motion: reduce)')
+let liveHosts=true
+try{
+ const savedSize=Number(localStorage.getItem('ny.size'))
+ if(sizes.includes(savedSize))size=savedSize
+ liveHosts=localStorage.getItem('ny.hosts')!=='off'
+}catch{}
+function syncHosts(){
+ const enabled=liveHosts&&!reduceMotion.matches
+ if(!enabled||hosts.dataset.scene!==currentScene){
+   hosts.pause();hosts.classList.remove('visible')
+   if(!enabled){
+     if(hosts.hasAttribute('src')){hosts.removeAttribute('src');hosts.load();delete hosts.dataset.scene}
+     return
+   }
+   hosts.dataset.scene=currentScene;hosts.muted=true
+   hosts.src='assets/film/hosts-'+currentScene+'.mp4'
+ }
+ if(!appActive||document.hidden||paused||reel||phase==='intro'||phase==='cut'){hosts.pause();return}
+ if(hosts.paused)hosts.play().catch(()=>{})
+}
+hosts.onplaying=()=>{if(hosts.dataset.scene===currentScene)hosts.classList.add('visible')}
+hosts.onerror=()=>hosts.classList.remove('visible')
+reduceMotion.addEventListener?.('change',syncHosts)
 const bed=new Audio(), voice=new Audio(), tune=new Audio()
 for(const m of [bed,voice,tune])m.preload='auto'
 const menuMusic=new Audio('assets/menu.mp3')
@@ -57,7 +84,7 @@ function fadeMenu(target,ms){
  const from=menuMusic.volume,start=performance.now()
  function step(t){
   const p=Math.min(1,Math.max(0,(t-start)/ms))
-  menuMusic.volume=from+(target-from)*p*p*(3-2*p)
+  menuMusic.volume=Math.max(0,Math.min(1,from+(target-from)*p*p*(3-2*p)))
   if(p<1)menuFade=requestAnimationFrame(step)
   else if(!target)stopMenu()
  }
@@ -86,13 +113,13 @@ menuMusic.onplaying=()=>{
 function setAppActive(active){
  appActive=active
  if(!active)pauseGame()
- syncMenu()
+ syncMenu();syncHosts()
 }
 function scene(id){
- if(currentScene===id)return
+ if(currentScene===id)return syncHosts()
  currentScene=id
  el('scenery').style.backgroundImage='url("assets/'+id+'.webp")'
- el('show').classList.toggle('home',id==='cover')
+ el('show').classList.toggle('home',id==='cover');syncHosts()
 }
 function toast(t){clearTimeout(toastId);el('toast').textContent=t;toastId=setTimeout(()=>el('toast').textContent='',3400)}
 function audioOn(){
@@ -102,7 +129,7 @@ function audioOn(){
 function level(){
  movie.muted=muted
  movie.volume=muted?0:1
- bed.volume=muted?0:(voiceEnd?.active||reel?.speaking||talking ? .115 : .43)
+ bed.volume=muted?0:(voiceEnd?.active||reel?.speaking||talking ? .115 : q?.extra ? .23 : .43)
  voice.volume=muted?0:.98
  tune.volume=muted?0:(voiceEnd?.active ? .12 : .87)
 }
@@ -111,7 +138,7 @@ function say(id,after){
  stopVoice()
  const item={active:true};voiceEnd=item
  const finish=()=>{if(item!==voiceEnd)return;stopVoice();if(after)after()}
- voice.src=id.startsWith('blob:')?id:'assets/voice/'+id+'.mp3';voice.onended=finish
+ voice.src=id.startsWith('blob:')?id:'assets/voice/'+id+'.mp3'+(location.protocol==='https:'?'?v=220':'');voice.onended=finish
  voice.onerror=()=>{if(item===voiceEnd)delayId=setTimeout(finish,1500)}
  level()
  voice.play().catch(()=>{if(voiceEnd===item)delayId=setTimeout(finish,1500)})
@@ -123,12 +150,32 @@ function stopTune(){tune.pause();tune.onended=tune.ontimeupdate=tune.onerror=nul
 function transition(state){
  hush();clearReel();epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
  clearTimeout(blink);blink=0
- if(state==='intro'&&!menuMusic.paused&&menuMusic.volume>.001)fadeMenu(0,360)
+ if((state==='intro'||state==='rulesfilm')&&!menuMusic.paused&&menuMusic.volume>.001)fadeMenu(0,360)
  else stopMenu()
  if(state!=='home')menuBlocked=false
  if(state!=='intro')el('curtains').classList.remove('go','hold')
  if(state!=='cut'){cut.pause();cut.classList.remove('go')}
  if(phase!=='final')celebrate=0
+ if(state==='cut'||state==='intro')hosts.pause()
+ else if(!['home','round','final','card'].includes(state))syncHosts()
+}
+// Keep accessible titles intact. Only animate short, plain-text titles.
+function titleMotion(root){
+ if(reduceMotion.matches)return
+ for(const title of root.querySelectorAll('h1,h2,h3,#lower strong')){
+  if(title.childElementCount||!title.textContent.trim()||title.textContent.length>70)continue
+  const words=title.textContent.split(/(\s+)/)
+  if(words.length>19||words.some(word=>word.length>17))continue
+  title.classList.add('titleMotion')
+  title.replaceChildren(...words.map((word,i)=>{
+   if(!word.trim())return word
+   const piece=document.createElement('span')
+   piece.className='titlePart'
+   piece.style.setProperty('--beat',Math.min(240,i*26)+'ms')
+   piece.textContent=word
+   return piece
+  }))
+ }
 }
 function show(s){
  stage.classList.remove('returned')
@@ -139,10 +186,10 @@ function show(s){
   ghost.querySelectorAll('[id],button').forEach(b=>{b.removeAttribute('id');b.removeAttribute('data-action');b.tabIndex=-1})
   el('exit').replaceChildren(ghost);setTimeout(()=>ghost.remove(),185)
  }
- stage.innerHTML=s;if(stage.firstElementChild)stage.firstElementChild.dataset.live=performance.now();toolbar();focusIndex=0;useFocus();broadcast()
+ stage.innerHTML=s;titleMotion(stage);if(stage.firstElementChild)stage.firstElementChild.dataset.live=performance.now();toolbar();focusIndex=0;useFocus();broadcast()
 }
 function toolbar(){
- const playing=['listening','answer'].includes(phase)
+ const playing=timed()
  const sound=phase==='home'&&menuBlocked&&!muted
   ?button('enableMusic','Включить музыку','menuButton enableMusic','music')
   :icon('volume',muted?'mute':'sound',muted?'Включить звук':'Выключить звук')
@@ -151,7 +198,7 @@ function toolbar(){
 let lastScore=[0,0]
 function hud(active=-1){
  const side=i=>'<div class="team '+(i?'blue ':'')+(i===active?'active':'')+'" '+clubStyle(i)+'>'+clubIcon(i)+'<span>'+esc(names[i])+'</span><b class="score">'+scores[i]+'</b></div>'
- board.innerHTML='<div class="hud">'+side(0)+'<div class="centerhud">'+(q?((q.r===3?'Финал':'Раунд '+(q.r+1))+' &nbsp;·&nbsp; '+q.n+' / '+q.count):'Финал')+'</div>'+side(1)+'</div>'
+ board.innerHTML='<div class="hud">'+side(0)+'<div class="centerhud">'+(q?((q.extra?'Задание':q.r===3?'Финал':'Раунд '+(q.r+1))+' &nbsp;·&nbsp; '+q.n+' / '+q.count):'Финал')+'</div>'+side(1)+'</div>'
  board.querySelectorAll('.score').forEach((node,i)=>{
   const from=lastScore[i],to=scores[i]
   if(to<=from||matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -170,20 +217,28 @@ function hud(active=-1){
 function home(){
  lastScore=[0,0]
  transition('home');paused=false;dialog.hidden=true;bed.pause();board.innerHTML='';scene('cover');scores=[0,0];q=null
- show('<div id="entry">'+button('start','Начать шоу','primary','play')+'<div class="row">'+button('pad','Команды','sub','phone')+button('setup','Настройки','sub','settings')+button('library','Музыка','sub','music')+'</div></div>')
+ show('<div id="entry"><div class="row gameModes">'+button('start','Начать шоу','primary','play')+button('games','Игры','gamesDoor','gamepad')+'</div><div class="row">'+button('pad','Команды','sub','phone')+button('setup','Настройки','sub','settings')+button('library','Музыка','sub','music')+'</div></div>')
  syncMenu()
 }
-function modal(name,s){dialogName=name;dialog.innerHTML='<div class="modal">'+s+'</div>';dialog.hidden=false;focusIndex=0;useFocus()}
+function modal(name,s){
+ const repeat=!dialog.hidden&&dialogName===name
+ dialogName=name;dialog.innerHTML='<div class="modal">'+s+'</div>';const box=dialog.firstElementChild
+ box.classList.toggle('catalog',name==='games')
+ box.classList.toggle('steady',repeat)
+ if(!repeat)titleMotion(box)
+ dialog.hidden=false;focusIndex=0;useFocus()
+}
 function dismiss(){dialog.hidden=true;dialog.innerHTML='';dialogName='';focusIndex=0;useFocus()}
 function setup(){
- const opt=[1,3,5,8].map(n=>button('size-'+n,n*4,n===size?'picked':'','',4*n>lib.length?'disabled':'')).join('')
- modal('setup',brow('Правила игры')+'<h2>Две команды</h2><p>Слушайте песню. Нажмите <b>1</b> за «'+esc(names[0])+'» или <b>2</b> за «'+esc(names[1])+'». На пульте выберите команду стрелками и нажмите ОК.</p><p>На ответ даётся 10 секунд. Если ошибётесь, у соперников будет 7 секунд на перехват.</p>'+('<div class="opt">Песен за игру &nbsp;'+opt+'</div>')+'<div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
+ const opt=sizes.map(n=>button('size-'+n,n*4,n===size?'picked':'')).join('')
+ const n=Math.min(4*size,lib.length),more=4*size-n
+ const summary='Музыкальных фрагментов — '+n+(more?', вопросов о музыке — '+more:'')+'.'
+ modal('setup',brow('Музыкальное шоу')+'<h2>Две команды</h2><p>Нажмите 1 за «'+esc(names[0])+'» или 2 за «'+esc(names[1])+'». На пульте используйте стрелки и ОК. На ответ даётся 10 секунд, на перехват — 7.</p><div class="opt">Заданий за игру '+opt+'</div><p class="small">'+summary+'<br>Сначала идут несыгранные задания.</p><div class="opt">'+button('hosts','Мимика ведущих · '+(reduceMotion.matches?'снижено движение':liveHosts?'вкл':'выкл'),liveHosts&&!reduceMotion.matches?'picked':'','',reduceMotion.matches?'disabled':'')+'</div><div class="row">'+button('back','Готово','primary')+(lan?button('pad','Пульты','sub','phone'):'')+'</div>')
 }
 let imported=[],stored=true,reading=true
 const selection='newyear.library'
 function choose(collection){
  lib=collection
- size=[1,3,5,8].filter(n=>n<=size&&4*n<=lib.length).pop()||1
  try{localStorage.setItem(selection,lib===festival?'festival':lib===imported?'mine':'home')}catch{}
 }
 async function restore(){
@@ -200,7 +255,7 @@ async function restore(){
 function library(note=''){
  const option=(id,list,title)=>button('lib-'+id,title+' · '+list.length,lib===list?'picked':'','',list.length<4?'disabled':'')
  const heading=lib===festival?'Праздничная коллекция':lib===imported?'Мои песни':'Домашняя подборка'
- modal('library',brow('Фонотека')+'<h2>'+heading+'</h2><div class="opt">'+option('gala',festival,'Праздничная')+(atHome?option('home',window.HOME_TRACKS,'Домашняя'):'')+option('mine',imported,'Мои песни')+'</div><p>'+(lib===festival?'12 инструментальных мелодий. Второй раунд звучит наоборот, третий — на скорости, а в финале всего три секунды.':'Четыре раунда без повторов. В третьем конкурсе угадайте исполнителя.')+'</p><p class="small">Добавьте от 4 песен в ZIP или выберите файлы «Исполнитель - Песня». '+(stored?'Песни сохраняются в этом браузере. Очистка данных сайта удалит их.':'В этом окне песни доступны до перезагрузки.')+'</p>'+(note?'<p class="notice">'+esc(note)+'</p>':'')+'<div class="row">'+button('files',reading?'Открываем…':'Добавить музыку','','music',reading?'disabled':'')+button('back','Готово','primary')+'</div>'+(imported.length?button('resetLib','Удалить мои песни','sub'):''))
+ modal('library',brow('Фонотека')+'<h2>'+heading+'</h2><div class="opt">'+option('gala',festival,'Праздничная')+(atHome?option('home',window.HOME_TRACKS,'Домашняя'):'')+option('mine',imported,'Мои песни')+'</div><p>'+(lib===festival?'12 мелодий. В длинных играх к ним добавятся вопросы о музыке.':'Четыре раунда. Если записей меньше, чем заданий, добавятся вопросы о музыке.')+'</p><p class="small">Добавьте от 4 песен в ZIP или выберите файлы «Исполнитель - Песня». '+(stored?'Песни сохраняются в этом браузере. Очистка данных сайта удалит их.':'В этом окне песни доступны до перезагрузки.')+'</p>'+(note?'<p class="notice">'+esc(note)+'</p>':'')+'<div class="row">'+button('files',reading?'Открываем…':'Добавить музыку','','music',reading?'disabled':'')+button('back','Готово','primary')+'</div>'+(imported.length?button('resetLib','Удалить мои песни','sub'):''))
 }
 async function removeSongs(){
  try{await vault.clear()}catch{if(stored)return library('Браузер не дал очистить фонотеку.')}
@@ -267,26 +322,16 @@ function connect(){
 function broadcast(){
  revision++
  if(!padURL)return
- const msg={id:revision,clubs:publicTeams(),refused,studio:!!studioPin,studioOnline,phase:paused?'pause':phase,scores,team,blocked,options:phase==='answer'?q.options:[]}
+ const msg={id:revision,quiz:!!q?.kind,signal:q?.kind==='signal',clubs:publicTeams(),refused,studio:!!studioPin,studioOnline,phase:paused?'pause':phase,scores,team,blocked,options:phase==='answer'?q.options:[]}
  if(nativePad){BattleTV.state(JSON.stringify({...msg,seq:revision}),revision,msg.phase,team,blocked);return}
  fetch('state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)}).catch(()=>{})
 }
 function build(){
- const per=Math.min(size,Math.floor(lib.length/4))
- const pool=shuffle(lib),seen=[]
- const hits=/елочка|ёлочка|юность|снежинк|мандаринк|игрушк|венера|last christmas|jingle bells|новогодняя \(live\)|танцпол везде/i
- const take=r=>{
-   let choices=pool.filter(t=>!seen.includes(short(t.title).toLowerCase()))
-   if(!choices.length)choices=pool
-   const vocal=t=>t.artist&&!/Phil Ginzburg|Ajoura|DJ Valer|Алексей Батыченко|Stashion|BASXHKZIR/i.test(t.artist)
-   if(r===2&&choices.some(vocal))choices=choices.filter(vocal)
-   if(lib!==festival&&(r===1||r===3||!seen.length)&&choices.some(t=>hits.test(t.title)))choices=choices.filter(t=>hits.test(t.title))
-   const t=choices[0];pool.splice(pool.indexOf(t),1);seen.push(short(t.title).toLowerCase());return t
- }
- const groups=[0,1,2,3]
+ const per=size, tracks=games.tracks(),bonus=games.questions()
  deck=[]
- for(const r of groups)for(let i=0;i<per;i++){
-   const track=take(r)
+ for(const r of [0,1,2,3])for(let i=0;i<per;i++){
+   if(i>=tracks[r].length){deck.push(games.bonus(bonus,r,i));continue}
+   const {track,ids}=tracks[r][i]
    const byArtist=lib!==festival&&r===2&&track.artist&&new Set(lib.map(t=>t.artist).filter(Boolean)).size>=3
    const rule=r===2&&!byArtist?speedRound:rounds[r]
    const value=x=>byArtist?x.artist:short(x.title)
@@ -298,7 +343,7 @@ function build(){
      if(alt.length===2)break
    }
    for(const x of ['Звёздная ночь','Серебро зимы','Сказка декабря'])if(alt.length<2&&!alt.includes(x)&&x!==correct)alt.push(x)
-   deck.push({track,rule,r,n:i+1,count:per,options:shuffle([correct,...alt]),correct})
+   deck.push({track,ids,rule,r,n:i+1,count:per,options:shuffle([correct,...alt]),correct})
  }
 }
 function start(){
@@ -319,8 +364,10 @@ function begin(){
  fly('opening','','',introduce,()=>{el('curtains').classList.remove('hold');theme();intro(0)})
 }
 function nextRound(){
- bed.pause();q=deck[pos];team=blocked=-1
+ q=deck[pos];team=blocked=-1
+ if(!q?.extra)bed.pause()
  if(!q)return finale()
+ if(q.kind)return games.task()
  if(q.n!==1)return listen()
  transition('cut');board.innerHTML=stage.innerHTML='';toolbar();broadcast()
  {bed.src=atHome?'assets/music/win.mp3':'assets/gala/flowers.mp3';bed.loop=false;bed.volume=muted?0:.35;bed.play().catch(()=>{})}
@@ -364,16 +411,22 @@ async function prepare(item){
 function timerHTML(small=false){
  return '<div id="timer" class="'+(small?'mini':'')+'"><svg viewBox="0 0 104 104"><circle cx="52" cy="52" r="48"/><circle id="arc" cx="52" cy="52" r="48"/></svg><strong id="seconds">–</strong></div>'
 }
-function clock(seconds,fn){
+function clock(seconds,fn,progress){
  limit=seconds;timeoutFn=fn;end=performance.now()+seconds*1000
  function tick(){
    if(paused)return
    const left=Math.max(0,(end-performance.now())/1000)
    if(!el('timer'))return
+   progress?.(left)
    el('seconds').textContent=Math.ceil(left);el('arc').style.strokeDashoffset=301.6*(1-left/limit);el('timer').classList.toggle('last',left<3)
    if(left<=0){clearInterval(timer);timer=0;fn()}
  }
- timer=setInterval(tick,70);tick()
+ timer=setInterval(tick,70)
+ if(!dialog.hidden&&dialogName==='leave'||!appActive||document.hidden){
+   const leaving=!dialog.hidden&&dialogName==='leave'
+   pauseGame()
+   if(leaving)menu()
+ }else tick()
 }
 function playTrack(reverse=false,duration=12,ok=()=>{},error=()=>{}){
  const token=epoch;stopTune()
@@ -399,8 +452,8 @@ async function listen(){
  if(item.failed)return problem()
  const duration=q.r===3?3:12
  playTrack(q.r===1,duration,()=>{
-   phase='listening';ready=true
-   show(screen(brow(q.rule[0])+'<h3>'+q.rule[1]+'</h3>'+timerHTML()+'<div id="bars">'+'<i></i>'.repeat(43)+'</div><div class="teams">'+names.map((n,i)=>button('buzz-'+i,'<span>'+clubIcon(i)+esc(n)+'</span><small>'+(i+1)+' &nbsp;·&nbsp; Я знаю!</small>','buzz '+(i?'blue':''),'',clubStyle(i))).join('')+'</div>','playing'))
+   phase='listening';ready=true;games.mark(q)
+   show(screen(brow(q.rule[0])+'<h3>'+q.rule[1]+'</h3>'+timerHTML()+'<div id="bars">'+'<i></i>'.repeat(43)+'</div>'+games.buzzers(),'playing'))
    clock(duration+(q.r===3?5:3),()=>reveal(-1,'time'))
    if(q.r===3)blink=setTimeout(()=>{if(phase==='listening'&&!paused)tune.pause()},3000)
    broadcast()
@@ -411,19 +464,20 @@ function problem(){
 }
 function buzz(i){
  if(paused||!ready||phase!=='listening'||(i!==0&&i!==1))return
+ if(q.kind==='signal')return games.catchStar(i)
  team=i;ask(false)
 }
 function ask(steal){
  transition('answer');hud(team)
  show(screen(brow((steal?'Перехват · ':'')+esc(names[team]))+timerHTML(true)+'<h3>'+q.rule[1]+'</h3><div class="answers">'+q.options.map((s,i)=>button('pick-'+i,'<b>'+['А','Б','В'][i]+'</b><span>'+esc(s)+'</span>','','',i===blocked?'disabled':'')).join('')+'</div>'))
- say(steal?'steal':names[team]!==kit.titles[team]?'your'+team:team?'blue':'red')
- clock(steal?7:10,()=>steal?reveal(-1,'time'):pass(-2))
+ say(steal?(q.kind?'game-passTurn':'steal'):names[team]!==kit.titles[team]?'your'+team:team?'blue':'red')
+ clock(steal?7:10,()=>steal||q.kind==='truth'?reveal(-1,'time'):pass(-2))
 }
 function pass(i){blocked=i;team=1-team;ask(true)}
 function pick(i){
  if(phase!=='answer'||paused||blocked===i||!q.options[i])return
  if(q.options[i]===q.correct)return reveal(team)
- if(blocked===-1)return pass(i)
+ if(blocked===-1&&q.kind!=='truth')return pass(i)
  reveal(-1,'no')
 }
 function reveal(winner,remark){
@@ -435,6 +489,12 @@ function reveal(winner,remark){
  }
  hud(winner)
  const last=pos===deck.length-1
+ if(q.kind){
+  const text=winner>=0?names[winner]+'  +'+q.rule[5]:q.prompt?'Ход завершён':remark==='time'?'Время вышло':'Верный ответ'
+  games.result(winner,esc(text))
+  say(q.early?'game-early':winner<0?(remark==='time'?'game-expired':'game-mistake'):(remark==='lead'?'lead':pos%2?'game-great':'game-correct'))
+  return
+ }
  const title=winner<0?(remark==='time'?'Время вышло':'Верный ответ'):names[winner]+'  +'+q.rule[5]
  show(screen(brow(esc(title))+'<h2 class="answer-title">'+esc(q.track.title)+'</h2><p class="artist">'+esc(q.track.artist)+'</p><div class="row">'+button('next',last?'Итоги':deck[pos+1].n===1?'Следующий раунд':'Дальше','primary','next')+button('replay','Ещё раз','sub','replay')+'</div>'))
  say(remark);playTrack(false,16)
@@ -448,18 +508,18 @@ function finale(){
 
 let previous=[]
 function pauseGame(){
- if(paused||!['listening','answer'].includes(phase))return
- paused=true;saved=end-performance.now();previous=[voice,tune].filter(a=>!a.paused);previous.forEach(a=>a.pause());broadcast()
+ if(paused||!timed())return
+ paused=true;syncHosts();saved=end-performance.now();previous=[voice,tune,bed].filter(a=>!a.paused);previous.forEach(a=>a.pause());broadcast()
  modal('pause',brow('Пауза')+'<h2>'+scores.join(' : ')+'</h2>'+button('resume','Продолжить','primary','play')+button('leave','Завершить игру','sub'))
 }
 function resume(){
  if(!paused)return
- dismiss();end=performance.now()+saved;paused=false;previous.forEach(a=>a.play().catch(()=>{}));broadcast()
+ dismiss();end=performance.now()+saved;paused=false;syncHosts();previous.forEach(a=>a.play().catch(()=>{}));broadcast()
 }
 function menu(){
  if(phase==='home')return
  if(phase==='final'){act('home');return}
- if(phase==='answer'||phase==='listening')pauseGame()
+ if(timed())pauseGame()
  modal('leave','<h2>Вернуться в меню?</h2><p>Счёт этой игры будет сброшен. Названия, цвета и эмблемы команд сохранятся.</p>'+button(paused?'resume':'back','Продолжить игру','primary','play')+button('home','В главное меню','sub','home'))
 }
 function fullscreen(){
@@ -476,14 +536,15 @@ function act(s){
  case 'start':start();break
  case 'begin':begin();break
  case 'setup':setup();break
- case 'size':size=i;setup();focusIndex=buttons().findIndex(b=>b.dataset.action===s);useFocus();break
+ case 'hosts':liveHosts=!liveHosts;try{localStorage.setItem('ny.hosts',liveHosts?'on':'off')}catch{}syncHosts();setup();focusIndex=buttons().findIndex(b=>b.dataset.action==='hosts');useFocus();break
+ case 'size':size=i;try{localStorage.setItem('ny.size',size)}catch{}setup();focusIndex=buttons().findIndex(b=>b.dataset.action===s);useFocus();break
  case 'library':library();break
  case 'files':el('files').click();break
  case 'lib':choose(k==='gala'?festival:k==='mine'?imported:window.HOME_TRACKS);library();break
  case 'resetLib':modal('confirmClear','<h2>Удалить мои песни?</h2><p>Из фонотеки этого браузера исчезнут выбранные песни. Ваши файлы на устройстве останутся.</p>'+button('library','Отмена','primary')+button('remove','Удалить','sub'));break
  case 'remove':removeSongs();break
  case 'fast':
-  if(phase==='intro')nextRound()
+  if(phase==='intro'||phase==='rulesfilm')nextRound()
   else if(phase==='round')listen()
   else if(phase==='final'){clearReel();level();focusIndex=0;useFocus()}
   break
@@ -492,7 +553,7 @@ function act(s){
  case 'studio':toggleStudio();break
  case 'resetTeams':modal('resetTeams','<h2>Сбросить команды?</h2><p>Оба названия, цвета и эмблемы вернутся к исходным. Игроки смогут выбрать их заново.</p>'+button('pad','Назад','primary')+button('clearTeams','Сбросить','sub'));break
  case 'clearTeams':resetTeams();break
- case 'back':dismiss();break
+ case 'back':{const catalog=dialogName==='games';dismiss();if(catalog){focusIndex=buttons().findIndex(b=>b.dataset.action==='games');useFocus()}break}
  case 'enableMusic':syncMenu();break
  case 'volume':muted=!muted;syncMenu();if(muted&&talking)window.endSpeech?.(epoch,true);level();toolbar();useFocus();break
  case 'fullscreen':fullscreen();break
@@ -510,6 +571,7 @@ function act(s){
  case 'home':
    for(const item of deck)if(item.reverse?.startsWith('blob:'))URL.revokeObjectURL(item.reverse)
    home();break
+ default:games.handle(s)
  }
 }
 function buttons(){if(dialog.hidden&&!advance.hidden)return [advance,...tools.querySelectorAll('button')];return [...document.querySelectorAll(dialog.hidden?'#stage button:not(:disabled),#tools button:not(:disabled)':'#dialog button:not(:disabled),#dialog input')]}
@@ -554,8 +616,8 @@ document.addEventListener('keydown',e=>{
  document.body.classList.add('keys');useFocus()
  if(key==='Escape'||key==='Backspace'){
   if(paused)resume()
-  else if(!dialog.hidden){if(dialogName==='teamEdit'||dialogName==='resetTeams')pad();else if(dialogName!=='busy')dismiss()}
-  else if(phase==='listening'||phase==='answer')pauseGame()
+  else if(!dialog.hidden){if(dialogName==='rules')games.handle('return');else if(dialogName==='games')act('back');else if(dialogName==='teamEdit'||dialogName==='resetTeams')pad();else if(dialogName!=='busy')dismiss()}
+  else if(timed())pauseGame()
   else if(phase!=='home')menu()
   return
  }
@@ -568,9 +630,9 @@ document.addEventListener('keydown',e=>{
  if(['1','2','3'].includes(key)&&phase==='answer')pick(+key-1)
  else if(key==='1'||key==='2')buzz(+key-1)
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();syncMenu()})
-window.addEventListener('pagehide',stopMenu)
-window.addEventListener('pageshow',()=>{if(!menuBlocked)syncMenu()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();syncMenu();syncHosts()})
+window.addEventListener('pagehide',()=>{stopMenu();hosts.pause()})
+window.addEventListener('pageshow',()=>{if(!menuBlocked)syncMenu();syncHosts()})
 // Light positions in the 960 × 540 reference frame, outside the hosts' faces.
 function stageLights(g){
  const pink='#ff346a',violet='#b568ff',blue='#5dbbff',gold='#ffbe51',mint='#45ffce'
