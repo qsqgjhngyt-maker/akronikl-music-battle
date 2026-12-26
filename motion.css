@@ -7,7 +7,8 @@
 .panorama[data-art=friends]{--scene:url("assets/friends.webp");--night:#180819;--tint:#fb925c;--horizon:47.8%}
 .sky,.ridge{background:var(--scene) center/100% 100% no-repeat}
 .sky{background-color:var(--night);transform-origin:center top}
-.polarLight{inset:0 0 auto;height:55%;background:radial-gradient(ellipse at 37% 48%,var(--tint),transparent 58%);opacity:.1;mix-blend-mode:screen}
+.vista{isolation:isolate}
+.polarLight{z-index:1;inset:0 0 auto;height:55%;background:radial-gradient(ellipse at 37% 48%,var(--tint),transparent 58%);opacity:.1;mix-blend-mode:screen}
 .skyTitle{position:absolute;bottom:var(--horizon);left:0;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.66em;color:#fff}
 .skyText{display:block;position:relative;font-family:"Segoe UI",Arial,sans-serif;font-weight:950;line-height:.96;letter-spacing:-.046em;white-space:nowrap;color:#fffbeb;text-shadow:0 .025em .03em #19122966,0 .05em .28em #01112664}
 .skyOver{display:flex;align-items:center;gap:1.2em;font-size:.81em;text-transform:uppercase;font-weight:750;letter-spacing:.26em;color:#ffda92;text-shadow:0 2px .6em #040515}
@@ -40,7 +41,7 @@
 .catalog .gameTile strong{font-size:1.02em;font-weight:730;letter-spacing:-.022em}
 .catalog .gameTile small{display:block;margin:0;max-width:none;min-height:0;font-size:.73em;color:#e2edfa;font-weight:500;line-height:1.16}
 .catalog .gameTile .gameLink{font-size:.83em}
-#dialog .catalog .gameTile.focus,#dialog .catalog .gameTile:enabled:hover{transform:translateY(-.1em) scale(1.035);filter:none}
+#dialog .catalog .gameTile.focus,body:not(.keys) #dialog .catalog .gameTile:enabled:hover{transform:translateY(-.1em) scale(1.035);filter:none}
 #dialog[data-view=rules] .modal,#dialog[data-view=setup] .modal,#dialog[data-view=library] .modal,#dialog[data-view=pad] .modal{position:absolute;bottom:4%;width:36em;gap:.7em;padding:1.1em 1.45em;border-radius:1.25em;max-height:61%;background:linear-gradient(128deg,var(--warm),var(--ink) 70%)}
 #dialog[data-view=rules] .modal{width:33.6em;gap:.79em;bottom:6%;padding:1.2em 1.6em}
 #dialog[data-view=rules] p:first-child{font-size:1em;font-weight:600;line-height:1.32;text-wrap:balance}
@@ -192,7 +193,7 @@
 .panorama[data-kind=setup],.panorama[data-kind=pad]{--horizon:62%}
 .panorama[data-kind=setup] .skyText,.panorama[data-kind=pad] .skyText,.panorama[data-kind=library] .skyText{font-size:4.25em!important}
 .skyTitle>.jewel{width:4.2em;height:4.2em;margin:0 0 -.11em;filter:drop-shadow(0 .24em .18em #0c0715a1) drop-shadow(0 0 .68em #ffdd973d)}
-.skyText{letter-spacing:-.038em;padding:.2em .14em .08em;margin:-.2em 0 -.08em;line-height:1}
+.skyText{letter-spacing:-.018em;padding:.2em .14em .08em;margin:-.2em 0 -.08em;line-height:1}
 @supports (-webkit-background-clip:text){
  .skyText{color:transparent;-webkit-text-fill-color:transparent;background:linear-gradient(176deg,#fff6ce 12%,#fffef8 38%,#fff9db 57%,#f6d693 86%,#ffebbd 95%);background-clip:text;-webkit-background-clip:text;text-shadow:none;filter:drop-shadow(0 .014em #bb894c) drop-shadow(0 .032em .035em #18041275) drop-shadow(0 .08em .19em #04082677)}
 }
@@ -224,14 +225,15 @@
 .catalog .gameTile .cardWords{gap:.29em}
 .catalog .gameTile strong{font-size:1em;letter-spacing:-.023em;text-shadow:0 .075em .11em #02041063}
 .catalog .gameTile small{font-size:.73em;line-height:1.2;color:#f8f3e9;opacity:.93}
-#dialog .catalog .gameTile:is(.focus,:enabled:hover){
+#dialog .catalog .gameTile.focus,body:not(.keys) #dialog .catalog .gameTile:enabled:hover{
  color:#321a08;border-color:#fffded;outline:.13em solid #fff3c9;outline-offset:.12em;
  background:linear-gradient(155deg,#fffcdf 5%,#ffe297 44%,#efae55 95%);
  box-shadow:inset 0 .07em .19em white,inset 0 -.16em .2em #b86108a3,0 .28em .85em #02091966,0 0 1.2em #ffcf696e
 }
+.keys #dialog .catalog .gameTile:enabled:hover:not(.focus){filter:none;transform:none}
 .catalog .gameTile:is(.focus,:hover) .gameLink .jewel{transform:translateX(.23em)}
-.catalog .gameTile:is(.focus,:hover) strong{text-shadow:none}
-.catalog .gameTile:is(.focus,:hover) small{color:#4e2e0a}
+.catalog .gameTile.focus strong,body:not(.keys) .catalog .gameTile:hover strong{text-shadow:none}
+.catalog .gameTile.focus small,body:not(.keys) .catalog .gameTile:hover small{color:#4e2e0a}
 @media(prefers-reduced-motion:no-preference){
  .home:not(.exploring) #homeFringe{position:absolute;pointer-events:none;inset:0;background:url("assets/boughs.webp") center bottom/100% 100% no-repeat;animation:lowerFir 1.18s var(--ease) both}
  .catalog .gameMark:after,.skyTitle>.jewel:after,.sealTeam .crest:after{content:"";pointer-events:none;position:absolute;top:7%;right:12%;width:26%;height:26%;opacity:0;background:radial-gradient(ellipse closest-side,#fff4bd,transparent),linear-gradient(90deg,transparent 42%,#fff 50%,transparent 58%),linear-gradient(transparent 42%,#fff 50%,transparent 58%);mask-image:radial-gradient(white,transparent 75%)}

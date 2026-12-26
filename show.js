@@ -584,6 +584,13 @@ function move(dx,dy){
  else if((dx>0||dy>0)&&focusIndex===a.length-1)focusIndex=0
  useFocus()
 }
+// A cursor parked on a different card must not compete with the remote.
+document.addEventListener('pointermove',e=>{
+ if(e.pointerType==='mouse'&&(e.movementX||e.movementY)&&document.body.classList.contains('keys')){
+  document.body.classList.remove('keys')
+  useFocus()
+ }
+},{passive:true})
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(inMenu()&&menuMusic.paused&&!['start','begin','volume','enableMusic'].includes(b?.dataset.action))syncMenu()
