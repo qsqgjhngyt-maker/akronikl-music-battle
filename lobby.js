@@ -59,8 +59,10 @@ window.receiveStudio=payload=>{
  }catch{}
 }
 function openEditor(i){
+ const before=clubs[i].stamp
  modal('teamEdit',brow(hostName(i)+' · Команда '+(i+1))+'<div class="editor"></div>')
  const ui=kit.editor($('#dialog .editor'),clubs[i],()=>clubs[1-i],d=>{
+  if(clubs[i].stamp!==before){pad();toast('Игрок уже сохранил команду. Откройте карточку ещё раз.');return}
   const err=kit.conflict(d,clubs[1-i]);if(err)return ui.note(err)
   replaceClub(i,d,owners[i],clubs[i].saved||'')
   pad()
@@ -77,7 +79,7 @@ function refreshCards(){
   if(b){b.style.cssText=kit.paint(clubs[i].color);b.innerHTML=card(i)}
  }
  const txt=el('lobbyNote')
- if(txt)txt.textContent=studioPin?(studioOnline?'ПК подключён. Дождитесь отметки «QwenTTS · готово».':'На ПК откройте «ГОЛОСА КОМАНД.cmd» и введите адрес ниже.'):padURL?'Один QR для обоих телефонов. Подключитесь к одной сети Wi-Fi.':'Выберите карточку команды. Для телефонов нужен APK или запуск через ЗАПУСТИТЬ.cmd.'
+ if(txt)txt.textContent=studioPin?(studioOnline&&clubs.every((c,i)=>kit.preset(c.name)>=0||extra[i])?'Озвучка готова. Теперь можно начинать шоу.':studioOnline?'ПК подключён. Дождитесь отметки «QwenTTS · готово».':'На ПК откройте «ГОЛОСА КОМАНД.cmd» и введите адрес ниже.'):padURL?'Один QR для обоих телефонов. Подключитесь к одной сети Wi-Fi.':'Выберите карточку команды. Для телефонов нужен APK или запуск через ЗАПУСТИТЬ.cmd.'
 }
 function pad(){
  if(nativePad){padURL=BattleTV.url();broadcast()}

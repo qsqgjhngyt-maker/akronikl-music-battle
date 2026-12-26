@@ -43,10 +43,11 @@ let currentScene='',celebrate=0,clipLimit=0,clipStart=0,ctx,player,voiceEnd=null
 const bed=new Audio(), voice=new Audio(), tune=new Audio()
 for(const m of [bed,voice,tune])m.preload='auto'
 function scene(id){
- if(currentScene===id)return
+ if(currentScene===id){resumeLoop();return}
  currentScene=id
  el('scenery').style.backgroundImage='url("assets/'+id+'.webp")'
  el('show').classList.toggle('home',id==='cover')
+ setLoop(id)
 }
 const backdrop=el('studioLoop')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -56,12 +57,13 @@ function setLoop(id){
  backdrop.onplaying=()=>{if(currentScene===id)backdrop.classList.add('ready')}
  backdrop.onerror=()=>backdrop.classList.remove('ready')
  backdrop.muted=true
+ backdrop.autoplay=false;backdrop.preload='metadata'
  backdrop.src='assets/film/scene-'+id+'.mp4'
- backdrop.play().catch(()=>{})
+ if(phase!=='intro')resumeLoop()
 }
-
+reduced.addEventListener?.('change',()=>setLoop(currentScene))
 function resumeLoop(){
- if(backdrop.hasAttribute('src')&&!paused&&!document.hidden&&!reduced.matches)backdrop.play().catch(()=>{})
+ if(backdrop.hasAttribute('src')&&!paused&&!document.hidden&&!reduced.matches&&!reel&&phase!=='cut')backdrop.play().catch(()=>{})
 }
 function toast(t){clearTimeout(toastId);el('toast').textContent=t;toastId=setTimeout(()=>el('toast').textContent='',3400)}
 function audioOn(){
@@ -93,8 +95,9 @@ function transition(state){
  hush();clearReel();epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
  clearTimeout(blink);blink=0
  if(state!=='intro')el('curtains').classList.remove('go','hold')
- if(state!=='cut'){cut.pause();cut.classList.remove('go')}
+ if(state!=='cut'){cut.pause();cut.classList.remove('go')}else backdrop.pause()
  if(phase!=='final')celebrate=0
+ if(state==='loading'||state==='teams')resumeLoop()
 }
 function show(s){
  stage.classList.remove('returned')
@@ -229,7 +232,7 @@ function connect(){
 function broadcast(){
  revision++
  if(!padURL)return
- const msg={id:revision,clubs:publicTeams(),refused,studio:!!studioPin,phase:paused?'pause':phase,scores,team,blocked,options:phase==='answer'?q.options:[]}
+ const msg={id:revision,clubs:publicTeams(),refused,studio:!!studioPin,studioOnline,phase:paused?'pause':phase,scores,team,blocked,options:phase==='answer'?q.options:[]}
  if(nativePad){BattleTV.state(JSON.stringify({...msg,seq:revision}),revision,msg.phase,team,blocked);return}
  fetch('state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(msg)}).catch(()=>{})
 }
@@ -264,6 +267,14 @@ function build(){
  }
 }
 function start(){
+ if(studioPin&&clubs.some((c,i)=>c.ready&&!extra[i]&&kit.preset(c.name)<0)){
+   modal('waiting',brow('Голоса команд')+'<h2>Ещё идёт подготовка</h2><p>Для своей команды можно дождаться реплики с ПК или начать с доступной озвучкой.</p>'+button('pad','К командам','primary')+button('begin','Начать сейчас','sub'))
+   return
+ }
+ begin()
+}
+function begin(){
+ studioOnline=false;studioPin=''
  dismiss();build();pos=0;scores=[0,0];team=blocked=-1;transition('intro');scene('studio');el('curtains').classList.add('go','hold')
  const intro=i=>{
   show(screen(brow(i?'Снегурочка':'Дед Мороз')+'<h2>'+(i?'Кто быстрее?':'Добрый вечер, друзья!')+'</h2><p>'+(i?'Нажмите кнопку своей команды, как только узнаете песню.':'Проверим, кто из вас лучше всех знает новогодние песни?')+'</p><div class="teams"><span class="badge">1 &nbsp; '+esc(names[0])+'</span><span class="badge">2 &nbsp; '+esc(names[1])+'</span></div>'+button('skip','К конкурсам','sub','next')))
@@ -428,6 +439,7 @@ function act(s){
  const [a,k]=s.split('-'),i=Number(k)
  switch(a){
  case 'start':start();break
+ case 'begin':begin();break
  case 'setup':setup();break
  case 'size':size=i;setup();focusIndex=buttons().findIndex(b=>b.dataset.action===s);useFocus();break
  case 'library':library();break
@@ -438,7 +450,7 @@ function act(s){
  case 'fast':
   if(phase==='intro')nextRound()
   else if(phase==='round')listen()
-  else if(phase==='final'){clearReel();level();focusIndex=0;useFocus()}
+  else if(phase==='final'){clearReel();resumeLoop();level();focusIndex=0;useFocus()}
   break
  case 'pad':pad();break
  case 'editor':openEditor(i);break
