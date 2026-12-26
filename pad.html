@@ -1,0 +1,34 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Кнопка команды</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 10%,#173f75,#03091c 70%);font:600 18px system-ui;color:white;text-align:center;min-height:100svh;padding:5vh 5vw;user-select:none}
+h1{font:700 36px Georgia;color:#ffdd92;margin:.25em}p{min-height:1.6em}button{display:block;border:2px solid #ffdf99;background:linear-gradient(#c42c47,#620520);border-radius:28px;color:white;width:100%;margin:16px auto;padding:1.2em;font:inherit;touch-action:manipulation}.b{background:linear-gradient(#1973c8,#072f69)}.buzz{height:min(68vw,45vh);width:min(68vw,45vh);font-size:1.35em;border-radius:50%;box-shadow:0 0 35px #ffdf9944,inset 0 0 28px #fff3}
+button:disabled{opacity:.4}#back{font-size:14px;background:none;border:0;color:#bccce1}.top{color:#f3dca6;font-size:12px;letter-spacing:.2em}
+</style>
+<div class="top">НОВОГОДНЯЯ БИТВА</div><h1>Ваша команда</h1><p></p><main></main><button id="back" hidden>Сменить команду</button>
+<script>
+const $=s=>document.querySelector(s),names=['Огоньки','Снежинки'],box=$('main')
+let team=null,state={phase:'off',scores:[0,0]},busy=false
+const events=new EventSource('events')
+events.onmessage=e=>{state=JSON.parse(e.data);busy=false;draw()}
+events.onerror=()=>{state.phase='off';draw()}
+function button(label,f,cls,disabled=false){let b=document.createElement('button');b.textContent=label;b.className=cls;b.disabled=disabled;b.onclick=f;box.append(b)}
+function join(i){team=i;draw()}
+$('#back').onclick=()=>join(null)
+async function act(choice){
+ if(busy)return
+ busy=true;navigator.vibrate?.(35)
+ try{const r=await fetch('press',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({choice,team,seq:state.seq})})
+ if(!r.ok)busy=false}catch{busy=false}
+}
+function draw(){
+ box.replaceChildren();$('#back').hidden=team===null
+ $('h1').textContent=names[team]||'Ваша команда'
+ $('p').textContent=state.phase==='off'?'Ждём экран шоу…':state.scores.join('  •  ')
+ if(team===null)return names.forEach((n,i)=>button(n,()=>join(i),i?'b':''))
+ const c=team?'b':''
+ if(state.phase==='answer'&&state.team===team)state.options.forEach((s,i)=>button(s,()=>act(i),c,i===state.blocked))
+ else if(state.phase==='listening')button('Я знаю!',()=>act(-1),'buzz '+c)
+ else box.textContent=state.phase==='answer'?'Отвечают соперники':state.phase==='final'?'Игра завершена':'Смотрите на экран'
+}
+draw()
+</script></html>

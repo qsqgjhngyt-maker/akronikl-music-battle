@@ -1,1 +1,7 @@
-const C='music-battle-2027-v1';const A=['./','./index.html','./style.css','./game.js','./questions.js','./qrcode.js','./manifest.json','./icon-192.png','./icon-512.png','./pd-jingle.wav','./pd-silent.wav','./pd-joy.wav','./pd-elise.wav','./PD-SOURCES.txt'];self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).pathname.includes('/api/'))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
+// Retire the old cache-first edition for returning players.
+self.addEventListener('install',()=>self.skipWaiting())
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+  await caches.delete('music-battle-2027-v1')
+  await self.clients.claim()
+  await self.registration.unregister()
+})()))

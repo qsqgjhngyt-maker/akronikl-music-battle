@@ -1,7 +1,12 @@
-build/
-dist/
-*.jks
+work/
+assets/music/
+*.zip
+*.wav
+*.part
+*.safetensors
+*.dat
 *.keystore
-*.idsig
-__pycache__/
+*.jks
 *.log
+*.apk
+__pycache__/
