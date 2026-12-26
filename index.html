@@ -7,28 +7,30 @@
 <title>Новогодняя битва • Музыкальное шоу</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="assets/cover.webp" as="image">
-<link rel="stylesheet" href="show.css?v=220">
+<link rel="stylesheet" href="show.css?v=230">
+<link rel="stylesheet" href="motion.css?v=230">
 </head>
 <body>
 <main id="show">
 <div id="scenery"></div><video id="hosts" aria-hidden="true" muted playsinline webkit-playsinline loop preload="none"></video><div id="shade"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-<div id="board"></div><div id="exit" aria-hidden="true" inert></div><div id="stage"></div>
+<div id="homeFringe" aria-hidden="true"></div><div id="board"></div><div id="exit" aria-hidden="true" inert></div><div id="stage"></div>
 <video id="presenter" playsinline webkit-playsinline preload="none" aria-hidden="true"></video>
 <div id="lower" aria-hidden="true"></div>
 <button id="advance" class="sub" data-action="fast" hidden>Пропустить &nbsp; ›</button>
 <div id="curtains" aria-hidden="true"><div></div><div></div></div>
 <video id="cut" muted playsinline preload="none" src="assets/sting.mp4" aria-hidden="true"></video>
 <div id="tools"></div>
-<section id="dialog" hidden></section>
+<div id="bridge" aria-hidden="true"></div><div id="worlds" aria-hidden="true"></div>
+<section id="dialog" role="dialog" aria-modal="true" hidden></section>
 <div id="toast" role="status"></div>
 </main>
 <input hidden type="file" multiple accept=".zip,.mp3,.ogg,.m4a,.wav,audio/*" id="files">
 <script src="qrcode.js"></script><script src="fflate.js"></script>
 <script src="assets/music/library.js"></script>
 <script src="vault.js"></script>
-<script src="teams.js?v=220"></script><script src="lobby.js?v=220"></script>
-<script src="cinema.js?v=220"></script>
-<script src="games.js?v=220"></script><script src="show.js?v=220"></script>
+<script src="teams.js?v=230"></script><script src="lobby.js?v=230"></script>
+<script src="motion.js?v=230"></script><script src="cinema.js?v=230"></script>
+<script src="games.js?v=230"></script><script src="show.js?v=230"></script>
 </body>
 </html>

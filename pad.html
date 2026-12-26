@@ -23,6 +23,28 @@ button:active{transform:scale(.96)}button:disabled{opacity:.38}
 @media(prefers-reduced-motion:no-preference){main button:not(.buzz),#status{animation:rise .26s ease-out backwards}@keyframes rise{from{opacity:0;transform:translateY(8px)}}}
 @media(orientation:landscape) and (max-height:540px){body{padding:3vh 6vw}header{display:none}h1{margin:0;font-size:24px}#score{font-size:16px;margin:.15em}main{flex-direction:row;max-width:100%;width:100%;margin:8px 0}#status{margin:0}button{padding:.65em;font-size:14px}.buzz{width:42vh;height:42vh;font-size:20px}}
 .teamChoice{background:linear-gradient(135deg,var(--clr),var(--deep));display:flex;align-items:center;justify-content:center;gap:.65em;line-height:1.15;min-height:4em}.teamChoice span{display:flex;flex-direction:column;gap:.28em}.teamChoice small{font-size:.68em;font-weight:550;color:#ffffffd9}.teamChoice .crest{height:1.8em;width:1.8em}body.editing{padding: max(3.5vh,env(safe-area-inset-top)) 5vw max(1.2em,env(safe-area-inset-bottom))}body.editing main{flex:none;margin:.85em auto}body.editing h1{font-size:1.55em;margin:.5em 0 0}body.editing #score{font-size:.8em;opacity:.75}body.editing .editor{font-size:clamp(16px,4.8vw,21px);gap:.66em}body.editing .editor button{min-height:2.6em;animation:none}body.editing .editor .swatches button{min-height:0}body.editing .commands button{min-height:3.1em}body:not(.editing) h1{overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;gap:.28em}h1 .crest{width:.96em;height:.96em;color:var(--clr)}.change{background:#182c53;border-color:#7494b5;box-shadow:none;font-size:16px;padding:.79em}.waiting{background:radial-gradient(ellipse at 50% 41%,var(--glow),#040c21 75%)}.waiting .buzz.wait{width:min(52vw,33vh);height:min(52vw,33vh)}
+body{isolation:isolate;text-shadow:0 2px 9px #020822}
+body:before,body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+body:before{background:linear-gradient(#02112766,#02133024 29%,#010e237a 55%,#020c21ef 96%),url("assets/family.webp") 77% center/cover no-repeat}
+body.editing:before{background-image:linear-gradient(#03132b96,#041534dc 49%,#02081ff5),url("assets/family.webp")}
+body:after{top:-30%;background:radial-gradient(circle at 14% 26%,#ffe9b7be,transparent 2px) 0 0/143px 187px,radial-gradient(circle at 64% 20%,#fff,transparent 1.4px) 0 0/96px 131px;opacity:.6}
+body h1{color:#fff9e5;text-shadow:0 .035em #c3874c,0 .1em .4em #011127}
+#score{color:#ffe6a9;letter-spacing:.05em}
+.teamChoice{border-color:#ffe0ac;text-shadow:0 2px 5px #01062099;background:radial-gradient(ellipse at 38% -40%,var(--clr),var(--deep) 66%,#061630 145%);box-shadow:inset 0 2px 3px #fff6,inset 0 -3px 4px #020b224d,0 5px 0 #0005,0 7px 24px #0006}
+.teamChoice .jewel.crest{width:2.58em;height:2.58em}
+body .buzz{background:radial-gradient(ellipse 46% 24% at 48% 18%,#ffffff59,transparent),radial-gradient(circle at 46% 26%,var(--clr),var(--deep) 81%,#04122c 110%);text-shadow:0 3px 6px #04071999}
+body .buzz.wait{opacity:.82;filter:saturate(.55)}
+body .buzz:not(.wait){position:relative}
+@media(prefers-reduced-motion:no-preference){
+ body:after{animation:fall 14s linear infinite}
+ body .buzz:not(.wait):after{content:"";position:absolute;inset:-.35em;border-radius:50%;border:1px solid #ffedb3;pointer-events:none;animation:beacon 1.9s ease-out infinite}
+ body h1,.editor,.teamChoice .jewel{animation:enter .5s cubic-bezier(.2,.7,.23,1) backwards}
+ main .teamChoice:nth-child(2){animation-delay:.085s}
+ @keyframes enter{from{opacity:0;transform:translateY(.66em)}}
+ @keyframes fall{to{transform:translateY(22%)}}
+ @keyframes beacon{to{transform:scale(1.15);opacity:0}}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style><script src="teams.js"></script></head><body>
 <header>НОВОГОДНЯЯ БИТВА</header><h1>Ваша команда</h1><div id="score"></div>
 <main></main><div id="status" role="status"></div><button id="back" hidden>Сменить команду</button>
@@ -125,7 +147,11 @@ function draw(){
  $('h1').textContent=club?.name||'Ваша команда'
  if(club){$('h1').insertAdjacentHTML('afterbegin',kit.glyph(club.mark));$('h1').style.fontSize=club.name.length>11?'clamp(24px,7vw,40px)':''}
  else $('h1').style.fontSize=''
- $('#score').textContent=state.phase==='off'?'Подключаемся…':state.scores.join('  ·  ')
+ const score=$('#score'),total=state.phase==='off'?'Подключаемся…':state.scores.join('  ·  ')
+ if(total!==score.textContent&&score.textContent.includes('·')&&state.phase!=='off'&&matchMedia('(prefers-reduced-motion:no-preference)').matches){
+  score.animate?.([{transform:'scale(1)'},{transform:'scale(1.22)',color:'#fff'},{transform:'scale(1)'}],{duration:460})
+ }
+ score.textContent=total
  const status=$('#status')
  status.textContent=state.phase==='off'?'Проверьте Wi-Fi и код на экране':'Выберите свою команду'
  if(team===null)return clubs.forEach((x,i)=>{

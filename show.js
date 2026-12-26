@@ -2,25 +2,12 @@
 const $=s=>document.querySelector(s), el=id=>document.getElementById(id)
 const stage=el('stage'), board=el('board'), dialog=el('dialog'), tools=el('tools'), cut=el('cut')
 
-const icons={
- gamepad:'<path d="M8 6h8q3.7 0 4.5 4l1.35 6.4c.58 3.1-2.55 4.4-4.35 2.3L15.3 16H8.7l-2.2 2.7c-1.8 2.1-4.93.8-4.35-2.3L3.5 10Q4.3 6 8 6Z"/><path d="M6 11h4M8 9v4M15 12h.08M17.4 10h.08"/>',
- home:'<path d="M3 11 12 3l9 8v10h-6v-7H9v7H3Z"/>',
- play:'<path d="M6 3 21 12 6 21Z"/>', pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',
- settings:'<path d="M3 6h4m5 0h9M3 12h10m5 0h3M3 18h4m5 0h9"/><circle cx="9.5" cy="6" r="2.5"/><circle cx="15.5" cy="12" r="2.5"/><circle cx="9.5" cy="18" r="2.5"/>',
- sound:'<path d="M3 9h4l5-4v14l-5-4H3zM15 9q3 3 0 6M18 5q6 7 0 14"/>',
- mute:'<path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/>',
- full:'<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
- phone:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
- music:'<path d="M9 17V5l12-3v13M9 9l12-3"/><ellipse cx="5.5" cy="17.5" rx="3.5" ry="2.7"/><ellipse cx="17.5" cy="15.5" rx="3.5" ry="2.7"/>',
- next:'<path d="m9 5 7 7-7 7"/>',
- star:'<path d="m12 1 2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5Z"/>',
- snow:'<path d="M12 1v22M2 6l20 12M2 18 22 6M9 3l3 3 3-3M9 21l3-3 3 3M2 10l4-1-1-4m14 14-1-4 4-1m-3-9-1 4 4 1M5 19l1-4-4-1"/>',
- replay:'<path d="M4 9a9 9 0 1 1 1 8M4 3v6h6"/>',
- close:'<path d="M6 6l12 12M18 6 6 18"/>'
-}
-const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+icons[k]+'</svg>'
+const icons={home:0,gamepad:1,phone:2,sound:3,mute:4,full:5,yes:6,close:7,next:8,replay:9,library:10,add:11}
+const gold={play:8,settings:9,music:6,star:2,snow:1,trophy:11}
+const decoration=k=>k==='pause'?'<i class="pauseBars" aria-hidden="true"></i>':
+ k in gold?ClubKit.jewel('crest',gold[k],'symbol '+k):ClubKit.jewel('tools',icons[k],'symbol '+k)
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-function button(a,t,cls='',icon='',attrs=''){return '<button class="'+cls+'" data-action="'+a+'" '+attrs+'>'+(icon?svg(icon):'')+t+'</button>'}
+function button(a,t,cls='',icon='',attrs=''){return '<button class="'+cls+'" data-action="'+a+'" '+attrs+'>'+(icon?decoration(icon):'')+t+'</button>'}
 function icon(a,k,label){return button(a,'','icon',k,'aria-label="'+label+'" title="'+label+'"')}
 const screen=(s,c='')=>'<section class="screen '+c+'">'+s+'</section>'
 const brow=s=>'<div class="eyebrow">'+s+'</div>'
@@ -61,7 +48,7 @@ function syncHosts(){
    hosts.dataset.scene=currentScene;hosts.muted=true
    hosts.src='assets/film/hosts-'+currentScene+'.mp4'
  }
- if(!appActive||document.hidden||paused||reel||phase==='intro'||phase==='cut'){hosts.pause();return}
+ if(!appActive||document.hidden||paused||reel||motion.active()||phase==='intro'||phase==='cut'){hosts.pause();return}
  if(hosts.paused)hosts.play().catch(()=>{})
 }
 hosts.onplaying=()=>{if(hosts.dataset.scene===currentScene)hosts.classList.add('visible')}
@@ -148,7 +135,7 @@ function theme(win=false){
 }
 function stopTune(){tune.pause();tune.onended=tune.ontimeupdate=tune.onerror=null;clipLimit=0}
 function transition(state){
- hush();clearReel();epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
+ hush();clearReel();epoch++;phase=state;motion.page(state);clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
  clearTimeout(blink);blink=0
  if((state==='intro'||state==='rulesfilm')&&!menuMusic.paused&&menuMusic.volume>.001)fadeMenu(0,360)
  else stopMenu()
@@ -186,7 +173,11 @@ function show(s){
   ghost.querySelectorAll('[id],button').forEach(b=>{b.removeAttribute('id');b.removeAttribute('data-action');b.tabIndex=-1})
   el('exit').replaceChildren(ghost);setTimeout(()=>ghost.remove(),185)
  }
- stage.innerHTML=s;titleMotion(stage);if(stage.firstElementChild)stage.firstElementChild.dataset.live=performance.now();toolbar();focusIndex=0;useFocus();broadcast()
+ stage.innerHTML=s;stage.dataset.page=phase;titleMotion(stage)
+ const label=stage.querySelector('.eyebrow')
+ if(label&&phase==='final')label.insertAdjacentHTML('afterbegin',decoration('trophy'))
+ if(label&&q&&['memorize','card','listening'].includes(phase)&&q.kind!=='signal')label.insertAdjacentHTML('afterbegin',motion.emblem(q.kind))
+ if(['home','teams','round','result','final'].includes(phase))motion.chapter();if(stage.firstElementChild)stage.firstElementChild.dataset.live=performance.now();toolbar();focusIndex=0;useFocus();broadcast()
 }
 function toolbar(){
  const playing=timed()
@@ -220,15 +211,15 @@ function home(){
  show('<div id="entry"><div class="row gameModes">'+button('start','Начать шоу','primary','play')+button('games','Игры','gamesDoor','gamepad')+'</div><div class="row">'+button('pad','Команды','sub','phone')+button('setup','Настройки','sub','settings')+button('library','Музыка','sub','music')+'</div></div>')
  syncMenu()
 }
-function modal(name,s){
+function modal(name,s,details){
  const repeat=!dialog.hidden&&dialogName===name
- dialogName=name;dialog.innerHTML='<div class="modal">'+s+'</div>';const box=dialog.firstElementChild
+ dialogName=name;motion.sheet(name,details);dialog.innerHTML='<div class="modal">'+s+'</div>';const box=dialog.firstElementChild
  box.classList.toggle('catalog',name==='games')
  box.classList.toggle('steady',repeat)
  if(!repeat)titleMotion(box)
  dialog.hidden=false;focusIndex=0;useFocus()
 }
-function dismiss(){dialog.hidden=true;dialog.innerHTML='';dialogName='';focusIndex=0;useFocus()}
+function dismiss(instant=false){motion.close(instant===true);dialog.hidden=true;dialog.innerHTML='';dialogName='';focusIndex=0;useFocus()}
 function setup(){
  const opt=sizes.map(n=>button('size-'+n,n*4,n===size?'picked':'')).join('')
  const n=Math.min(4*size,lib.length),more=4*size-n
@@ -255,7 +246,7 @@ async function restore(){
 function library(note=''){
  const option=(id,list,title)=>button('lib-'+id,title+' · '+list.length,lib===list?'picked':'','',list.length<4?'disabled':'')
  const heading=lib===festival?'Праздничная коллекция':lib===imported?'Мои песни':'Домашняя подборка'
- modal('library',brow('Фонотека')+'<h2>'+heading+'</h2><div class="opt">'+option('gala',festival,'Праздничная')+(atHome?option('home',window.HOME_TRACKS,'Домашняя'):'')+option('mine',imported,'Мои песни')+'</div><p>'+(lib===festival?'12 мелодий. В длинных играх к ним добавятся вопросы о музыке.':'Четыре раунда. Если записей меньше, чем заданий, добавятся вопросы о музыке.')+'</p><p class="small">Добавьте от 4 песен в ZIP или выберите файлы «Исполнитель - Песня». '+(stored?'Песни сохраняются в этом браузере. Очистка данных сайта удалит их.':'В этом окне песни доступны до перезагрузки.')+'</p>'+(note?'<p class="notice">'+esc(note)+'</p>':'')+'<div class="row">'+button('files',reading?'Открываем…':'Добавить музыку','','music',reading?'disabled':'')+button('back','Готово','primary')+'</div>'+(imported.length?button('resetLib','Удалить мои песни','sub'):''))
+ modal('library',brow('Фонотека')+'<h2>'+heading+'</h2><div class="opt">'+option('gala',festival,'Праздничная')+(atHome?option('home',window.HOME_TRACKS,'Домашняя'):'')+option('mine',imported,'Мои песни')+'</div><p>'+(lib===festival?'12 мелодий. В длинных играх к ним добавятся вопросы о музыке.':'Четыре раунда. Если записей меньше, чем заданий, добавятся вопросы о музыке.')+'</p><p class="small">Добавьте от 4 песен в ZIP или выберите файлы «Исполнитель - Песня». '+(stored?'Песни сохраняются в этом браузере. Очистка данных сайта удалит их.':'В этом окне песни доступны до перезагрузки.')+'</p>'+(note?'<p class="notice">'+esc(note)+'</p>':'')+'<div class="row">'+button('files',reading?'Открываем…':'Добавить музыку','','library',reading?'disabled':'')+button('back','Готово','primary')+'</div>'+(imported.length?button('resetLib','Удалить мои песни','sub'):''))
 }
 async function removeSongs(){
  try{await vault.clear()}catch{if(stored)return library('Браузер не дал очистить фонотеку.')}
@@ -355,7 +346,7 @@ function start(){
 }
 function begin(){
  studioOnline=false;studioPin=''
- dismiss();build();pos=0;scores=[0,0];team=blocked=-1;transition('intro');scene('studio');el('curtains').classList.add('go','hold')
+ dismiss(true);build();pos=0;scores=[0,0];team=blocked=-1;transition('intro');scene('studio');el('curtains').classList.add('go','hold')
  const intro=i=>{
   show(screen(brow(i?'Снегурочка':'Дед Мороз')+'<h2>'+(i?'Кто быстрее?':'Добрый вечер, друзья!')+'</h2><p>'+(i?'Нажмите кнопку своей команды, как только узнаете песню.':'Проверим, кто из вас лучше всех знает новогодние песни?')+'</p><div class="teams"><span class="badge">1 &nbsp; '+esc(names[0])+'</span><span class="badge">2 &nbsp; '+esc(names[1])+'</span></div>'+button('skip','К конкурсам','sub','next')))
   say('intro'+i,()=>i?introduce():intro(1))
@@ -380,8 +371,7 @@ function nextRound(){
    prepare(q)
  }
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return done()
- cut.currentTime=0;cut.onended=done;cut.classList.add('go');blink=setTimeout(done,3100)
- cut.play().catch(done)
+ motion.round(q);blink=setTimeout(done,2420)
 }
 async function prepare(item){
  if(item.r!==1||item.reverse||item.pending)return item.pending
@@ -621,6 +611,13 @@ document.addEventListener('keydown',e=>{
   else if(phase!=='home')menu()
   return
  }
+ if(dialogName==='games'&&!dialog.hidden&&dirs[key]){
+  const btn=buttons()[focusIndex],tab=btn?.classList.contains('tab')
+  const grid=dialog.querySelector('.gameShelf')
+  const cards=[...grid.children],slot=cards.indexOf(btn)
+  if(key==='ArrowUp'&&slot>=0&&slot<3){focusIndex=buttons().indexOf(dialog.querySelector('[aria-pressed=true]'));return useFocus()}
+  if(key==='ArrowDown'&&tab){focusIndex=buttons().indexOf(cards[1]);return useFocus()}
+ }
  if(dirs[key])return move(...dirs[key])
  if(key==='Tab'){focusIndex=(focusIndex+(e.shiftKey?-1:1)+buttons().length)%buttons().length;useFocus();return}
  if(key==='Enter'||key===' '){buttons()[focusIndex]?.click();return}
@@ -696,7 +693,7 @@ function effects(){
  let prev=0
  function frame(now){
   requestAnimationFrame(frame)
-  if(now-prev<32||paused||document.hidden)return
+  if(now-prev<32||paused||document.hidden||motion.active()||reduceMotion.matches)return
   const dt=Math.min((now-prev)/32,2);prev=now
   g.clearRect(0,0,1440,810)
   light(now/1000)

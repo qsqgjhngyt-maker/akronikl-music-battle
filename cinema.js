@@ -22,7 +22,7 @@ function fly(key,kind,caption,done,err){
    if(task!==reel)return
    clearReel()
    level()
-   if(!f)stage.classList.add('returned')
+   if(!f){stage.classList.add('returned');motion.chapter()}
    f?.();syncHosts();useFocus()
  }
  lower.replaceChildren()

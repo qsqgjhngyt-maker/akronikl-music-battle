@@ -8,19 +8,12 @@ const ClubKit=(()=>{
   ['Янтарный','#ffb02e','#994600'],['Бирюзовый','#18ccd9','#025477'],
   ['Розовый','#ff6dc9','#8b126f'],['Лайм','#a0d841','#497312']
  ]
- const emblems=[
-  ['Пламя','M13 2c1 6-4 6-2 10 2-1 4-2 5-5 6 6 4 15-4 15S2 13 7 8c0 3 1 4 2 4C7 7 13 6 13 2Z'],
-  ['Снежинка','M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-1-1-4m12 12-1-4 4-1M18 6l-1 4 4 1M6 18l1-4-4-1'],
-  ['Звезда','M12 2l3.1 6.2L22 9.3l-5 4.9 1.2 6.8-6.2-3.2L5.8 21 7 14.2 2 9.3l6.9-1.1Z'],
-  ['Корона','M4 17 2 6l6 5 4-8 4 8 6-5-2 11ZM5 21h14'],
-  ['Ёлка','M12 2 6 9h3l-5 5h4l-6 5h20l-6-5h4l-5-5h3ZM12 19v3'],
-  ['Молния','M14 2 4 14h7l-1 8L20 9h-7Z'],
-  ['Музыка','M9 17V5l12-3v13M9 9l12-3M9 17a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0M21 15a3.5 2.7 0 1 1-7 0 3.5 2.7 0 1 1 7 0'],
-  ['Бриллиант','M2 9l5-6h10l5 6-10 12ZM2 9h20M8 9l4-6 4 6-4 12Z']
- ]
+ const emblems=['Пламя','Снежинка','Звезда','Корона','Ёлка','Молния','Музыка','Бриллиант'].map(name=>[name])
  const fresh=()=>[0,1].map(i=>({name:titles[i],color:i,mark:i,ready:false,stamp:0}))
  const paint=i=>'--clr:'+palette[i][1]+';--deep:'+palette[i][2]+';--glow:'+palette[i][1]+'55'
- const glyph=i=>'<svg class="crest" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+emblems[i][1]+'"/></svg>'
+ // Three local atlases share a 4 x 3 grid. No network resources required.
+ const jewel=(atlas,i,cls='')=>'<i aria-hidden="true" class="jewel '+atlas+'Art '+cls+'" style="background-position:'+(i%4*100/3)+'% '+(Math.floor(i/4)*50)+'%"></i>'
+ const glyph=i=>jewel('crest',i,'crest')
  const clean=name=>typeof name==='string'?name.trim().replace(/\s+/g,' '):''
  const norm=name=>clean(name).toLowerCase().replace(/ё/g,'е')
  const preset=name=>titles.findIndex(x=>norm(x)===norm(name))
@@ -76,6 +69,7 @@ const ClubKit=(()=>{
  }
  const style=document.createElement('style')
  style.textContent='.crest{width:1.45em;height:1.45em;flex:none}.editor{width:100%;display:grid;gap:.55em;font-size:1em;text-align:left}.editor button{margin:0;padding:0;min-width:0;min-height:2.38em;height:auto;width:100%;font:inherit;font-weight:650;display:flex;align-items:center;justify-content:center;box-shadow:none;color:white;border-radius:.77em;border:1px solid #abc5ff47;background:#769cd41a;touch-action:manipulation}.editor .identity{display:flex;gap:.7em;align-items:center}.editor input{box-sizing:border-box;min-width:0;width:100%;font:inherit;font-weight:700;font-size:1.17em;background:#020b20b0;border:1px solid #91b6e665;border-radius:.65em;padding:.6em;color:white}.editor input:focus{outline:2px solid var(--clr)}.profileMark{border-radius:50%;background:linear-gradient(var(--clr),var(--deep));width:3em;height:3em;flex:none;display:grid;place-items:center}.editor .presets{display:grid;grid-template-columns:2.7em 1fr 2.7em;gap:.4em}.editor .choice{font-size:.82em;color:#ffe3a9}.editor .label{color:#c4d3ec;letter-spacing:.09em;text-transform:uppercase;font-size:.66em;margin-top:.65em}.swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:.32em}.swatches button{aspect-ratio:1;min-height:0;border-radius:30%}.swatches .crest{width:60%;height:60%}.swatches button[aria-pressed=true]{background:var(--deep);outline:2px solid white;outline-offset:1px}.colors button{background:transparent;border:none;border-radius:50%}.colors span{width:100%;height:100%;border-radius:50%;background:linear-gradient(150deg,var(--clr),var(--deep));box-shadow:inset 0 1px 2px #ffffff85}.colors button:disabled{opacity:.19}.feedback{font-size:.77em;min-height:1.5em;color:#8aebdc;text-align:center}.feedback.issue{color:#ffd6a2}.commands{display:grid;grid-template-columns:1fr 2fr;gap:.55em}.commands [data-save]{background:linear-gradient(110deg,var(--clr),var(--deep));text-shadow:0 1px 3px #00153e66}.editor button:disabled{cursor:default}.editor [data-save]:disabled{opacity:.45}'
+ style.textContent+='.jewel{display:inline-block;flex:none;vertical-align:middle;pointer-events:none;width:1.38em;height:1.38em;background-size:400% 300%;background-repeat:no-repeat;filter:drop-shadow(0 .08em .1em #0804148f)}.crestArt{background-image:url("assets/crest.webp")}.swatches .jewel.crest{height:79%;width:79%}.profileMark .crest{height:78%;width:78%}.colors span{background:radial-gradient(ellipse 60% 39% at 42% 16%,#fffa,transparent),radial-gradient(circle at 41% 26%,var(--clr) 14%,var(--deep) 78%,#061537 110%);box-shadow:inset 0 0 0 1px #ffe8b999,0 2px 4px #0008}.editor .swatches.shapes button{border-color:#e5c287}.editor .swatches button[aria-pressed=true]{outline-color:#ffe3ac;box-shadow:0 0 .6em var(--glow)}'
  document.head.append(style)
- return {fresh,paint,glyph,clean,preset,valid,conflict,editor,titles}
+ return {fresh,paint,jewel,glyph,clean,preset,valid,conflict,editor,titles}
 })()

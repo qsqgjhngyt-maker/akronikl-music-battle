@@ -300,14 +300,15 @@ const games=(()=>{
   shelfName=category
   const list=groups[category]
   const tiles=list.map((id,i)=>{
-   const [name,desc,,glyph]=info[id]
-   return button('rules-'+id,'<span class="gameMark">'+kit.glyph(glyph)+'</span><strong>'+name+'</strong><small>'+desc+'</small><span class="gameLink">Правила '+svg('next')+'</span>','gameTile tone'+i,'','style="--beat:'+i*46+'ms"')
+   const [name,desc]=info[id]
+   return button('rules-'+id,'<span class="gameMark">'+motion.emblem(id)+'</span><span class="cardWords"><strong>'+name+'</strong><small>'+desc+'</small></span><span class="gameLink">'+decoration('next')+'</span>','gameTile tone'+i,'','style="--beat:'+i*46+'ms"')
   }).join('')
   if(!switching){
    const tab=(key,label,icon)=>button('games-'+key,kit.glyph(icon)+label,'tab','','aria-pressed="'+(category===key)+'"')
    const tabs='<div class="gameTabs '+category+'" role="group" aria-label="Категории">'+tab('family','Для семьи',4)+tab('friends','Для компании',3)+'</div>'
-   modal('games','<div class="gameHead"><h2>Игры</h2>'+tabs+'</div><div class="gameShelf"></div>'+button('back','В главное меню','sub','home'))
+   modal('games','<div class="gameHead">'+button('back','В меню','sub','home')+tabs+'<span class="sceneNo"></span></div><div class="gameShelf"></div>',[category,'Игры',family(list[0])?'Для семьи':'Для компании'])
   }
+  motion.category(category)
   const tabs=dialog.querySelector('.gameTabs')
   tabs.className='gameTabs '+category
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.action==='games-'+category))
@@ -323,7 +324,7 @@ const games=(()=>{
  function rules(id){
   lastGame=id
   const [name,,desc]=info[id]
-  modal('rules',brow(family(id)?'Для семьи':'Для компании')+'<h2>'+name+'</h2><p>'+desc+'</p><p class="small">'+(id==='clues'?'':'За успех +100 очков. ')+(manual(id)?'Ведущий управляет игрой с пульта.':'Играйте с пульта или с командных телефонов.')+'</p><div class="opt">Заданий '+[6,12,20].map(n=>button('length-'+id+'-'+n,n,count===n?'picked':'')).join('')+'</div><div class="row">'+button('playgame-'+id,'Играть','primary','play')+button('return','Назад к играм','sub')+'</div>')
+  modal('rules','<p>'+desc+'</p><p class="small">'+(id==='clues'?'':'За успех +100 очков. ')+(manual(id)?'Ведущий управляет игрой с пульта.':'Играйте с пульта или с командных телефонов.')+'</p><div class="opt">Заданий '+[6,12,20].map(n=>button('length-'+id+'-'+n,n,count===n?'picked':'')).join('')+'</div><div class="row">'+button('playgame-'+id,'Играть','primary','play')+button('return','Назад к играм','sub')+'</div>',[shelfName,family(id)?'Для семьи':'Для компании',name,id])
   focusIndex=buttons().findIndex(b=>b.dataset.action==='playgame-'+id);useFocus()
  }
  function createCards(id){
@@ -360,7 +361,7 @@ const games=(()=>{
    card.rule[3]=['studio','aurora','disco','finale'][Math.floor(j/3)%4]
    return {...card,n:j+1,count,r:0}
   })
-  studioOnline=false;studioPin='';pos=0;scores=[0,0];team=blocked=-1;q=null;dismiss()
+  studioOnline=false;studioPin='';pos=0;scores=[0,0];team=blocked=-1;q=null;dismiss(true)
   transition('rulesfilm');scene(deck[0].rule[3]);stage.replaceChildren();toolbar();broadcast()
   fly('game-'+id,family(id)?'Для семьи':'Для компании',info[id][0],nextRound,()=>say('game-'+id,nextRound))
  }
@@ -451,7 +452,7 @@ const games=(()=>{
  function judge(expired=false){
   if(phase!=='acting'||paused)return
   transition('judge')
-  show(screen(brow(expired?'Время вышло':'Проверка')+'<h3>'+esc(q.prompt)+'</h3><p>'+(privateCard(q.kind)?'Команда угадала по правилам?':'Успели назвать три ответа?')+'</p><div class="row">'+button('award-yes','Да, +100','primary')+button('award-no','Нет','sub')+'</div>','challenge'))
+  show(screen(brow(expired?'Время вышло':'Проверка')+'<h3>'+esc(q.prompt)+'</h3><p>'+(privateCard(q.kind)?'Команда угадала по правилам?':'Успели назвать три ответа?')+'</p><div class="row">'+button('award-yes','Да, +100','primary','yes')+button('award-no','Нет','sub','close')+'</div>','challenge'))
  }
  function result(winner,title){
   const last=pos===deck.length-1

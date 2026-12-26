@@ -1,0 +1,244 @@
+/* Depth planes for TV and desktop, with a static layout for reduced motion. */
+#worlds,#bridge,.panorama,.vista,.sky,.ridge,.polarLight,.footlights,.frost{position:absolute;inset:0;pointer-events:none}
+#worlds{z-index:9;overflow:hidden}
+#bridge{z-index:8;overflow:hidden}
+#bridge:empty,#worlds:empty{display:none}
+.panorama{--scene:url("assets/family.webp");--night:#020f27;--tint:#28e4d1;--horizon:58.45%;--shot:cubic-bezier(.54,.02,.19,1);background:var(--night);isolation:isolate}
+.panorama[data-art=friends]{--scene:url("assets/friends.webp");--night:#180819;--tint:#fb925c;--horizon:47.8%}
+.sky,.ridge{background:var(--scene) center/100% 100% no-repeat}
+.sky{background-color:var(--night);transform-origin:center top}
+.polarLight{inset:0 0 auto;height:55%;background:radial-gradient(ellipse at 37% 48%,var(--tint),transparent 58%);opacity:.1;mix-blend-mode:screen}
+.skyTitle{position:absolute;bottom:var(--horizon);left:0;width:100%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.66em;color:#fff}
+.skyText{display:block;position:relative;font-family:"Segoe UI",Arial,sans-serif;font-weight:950;line-height:.96;letter-spacing:-.046em;white-space:nowrap;color:#fffbeb;text-shadow:0 .025em .03em #19122966,0 .05em .28em #01112664}
+.skyOver{display:flex;align-items:center;gap:1.2em;font-size:.81em;text-transform:uppercase;font-weight:750;letter-spacing:.26em;color:#ffda92;text-shadow:0 2px .6em #040515}
+.skyOver:before,.skyOver:after{content:"";display:block;width:4.6em;height:.12em;background:linear-gradient(90deg,transparent,#ffcf78)}
+.skyOver:after{transform:rotate(180deg)}
+.footlights{background:linear-gradient(180deg,#03071b69 0%,transparent 20%,transparent 46%,#05152c2b 58%,#02091c99 73%,#01091bea)}
+[data-art=friends] .footlights{background:linear-gradient(180deg,#180c2d75,transparent 19%,transparent 53%,#20051850 66%,#100419d9)}
+.frost{background:radial-gradient(circle at 15% 26%,#ffe3bccc 0 .07em,transparent .12em),radial-gradient(circle at 78% 43%,#fff8 0 .046em,transparent .085em),radial-gradient(circle at 48% 80%,#fff9 0 .038em,transparent .08em);background-size:12em 14em,9em 9em,7em 8em;opacity:.66;top:-45%;height:145%;mask-image:linear-gradient(transparent,#000 28%,#000 74%,transparent)}
+.spruce{position:absolute;bottom:100%;left:0;width:100%;height:74%;background:linear-gradient(transparent 76%,var(--night) 100%),url("assets/boughs.webp") center bottom/100% 100% no-repeat;transform:translateY(1px)}
+.panorama:after{content:"";position:absolute;inset:auto -2% -2% -2%;height:25%;background:url("assets/boughs.webp") center top/100% auto no-repeat;transform:translateY(-2%);opacity:.78}
+.panorama .skyTitle.dropTitle{opacity:0}
+#worlds .panorama.reverseOut{z-index:2}
+#worlds .returning{transform:translateY(170%)}
+#worlds .departing{transform:translateY(-100%)}
+#dialog[data-world]:not([data-world=overlay]){background:transparent;backdrop-filter:none;animation:none}
+#dialog[data-world=overlay]{background:#02091985;backdrop-filter:blur(.5em)}
+#dialog[data-world]:not([data-world=overlay])>.modal{background:linear-gradient(120deg,#051733f7,#051126f0);border:1px solid #f9ce826b;box-shadow:inset 0 1px #ffe8be28,0 1em 3em #0007}
+#dialog[data-world=friends]>.modal{--ink:#270b24;--warm:#501632}
+#dialog[data-world=family]>.modal{--ink:#051632;--warm:#0a355a}
+#dialog[data-world]>.modal.catalog{position:absolute;inset:0;border:0;background:none;box-shadow:none;width:100%;height:100%;max-height:100%;padding:0;animation:none}
+.gameHead{position:absolute;inset:4.6% 4.4% auto;width:auto;display:grid;grid-template-columns:1fr auto 1fr;z-index:3}
+.gameHead>.sub{justify-self:start;background:#061028c9;font-weight:650;min-height:2.65em}
+.gameHead .gameTabs{background:#070f27ba;border-color:#fff4;backdrop-filter:blur(.5em)}
+.sceneNo{display:flex;align-items:center;gap:.68em;justify-self:end;font-size:.75em;letter-spacing:.1em;font-weight:600;color:#fff9d8;text-shadow:0 .08em .22em #000}
+.sceneNo b{font-size:1.52em;color:#fff;line-height:1}
+.sceneNo i{display:block;height:1px;width:3em;background:linear-gradient(90deg,#fff,#ffe19e77)}
+.catalog .gameShelf{position:absolute;bottom:5.1%;width:88%;gap:.68em}
+.catalog button.gameTile{position:relative;overflow:hidden;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:.8em;font-size:.93em;height:4.88em;border:1px solid #b0deff69;background:linear-gradient(112deg,var(--warm),var(--ink) 97%);box-shadow:0 .33em .9em #02091955,inset 0 .055em .07em #dfeaff26;border-radius:.93em;padding:.7em .78em;text-align:left;transition:transform .23s var(--ease),background-color .23s,box-shadow .23s,border-color .23s}
+.catalog .gameTile .cardWords{flex:1;min-width:0;display:flex;flex-direction:column;gap:.32em;white-space:normal;line-height:1.1}
+.catalog .gameTile strong{font-size:1.02em;font-weight:730;letter-spacing:-.022em}
+.catalog .gameTile small{display:block;margin:0;max-width:none;min-height:0;font-size:.73em;color:#e2edfa;font-weight:500;line-height:1.16}
+.catalog .gameTile .gameLink{font-size:.83em}
+#dialog .catalog .gameTile.focus,#dialog .catalog .gameTile:enabled:hover{transform:translateY(-.1em) scale(1.035);filter:none}
+#dialog[data-view=rules] .modal,#dialog[data-view=setup] .modal,#dialog[data-view=library] .modal,#dialog[data-view=pad] .modal{position:absolute;bottom:4%;width:36em;gap:.7em;padding:1.1em 1.45em;border-radius:1.25em;max-height:61%;background:linear-gradient(128deg,var(--warm),var(--ink) 70%)}
+#dialog[data-view=rules] .modal{width:33.6em;gap:.79em;bottom:6%;padding:1.2em 1.6em}
+#dialog[data-view=rules] p:first-child{font-size:1em;font-weight:600;line-height:1.32;text-wrap:balance}
+#dialog[data-view=setup] .eyebrow,#dialog[data-view=setup] h2,#dialog[data-view=pad] .eyebrow,#dialog[data-view=pad] h2,#dialog[data-view=library] .eyebrow{display:none}
+#dialog[data-view=library] .modal{font-size:.9em;gap:.57em;bottom:3%;max-height:49%}
+#dialog[data-view=library] .modal h2{font:700 1.1em "Segoe UI",sans-serif;color:var(--gold);letter-spacing:0}
+#dialog[data-view=library] .modal p{max-width:33em}
+#dialog[data-view=pad] .modal{width:43em;font-size:.92em;padding:.95em;bottom:3%;gap:.59em;max-height:56%}
+#dialog[data-view=pad] .pair .clubCard{height:10.7em}
+#dialog[data-view=pad] #qr{width:10em;height:10em}
+#dialog[data-view=pad] .pcAddress{font-size:.92em}
+#dialog[data-view=pad] .pair{gap:1.1em}
+#dialog[data-view=pad] #lobbyNote{font-size:.8em}
+#dialog .modal p.small{max-width:40em}
+#bridge .footlights{background:linear-gradient(transparent 40%,#04112226,#020717bd)}
+.roundValue{position:absolute;bottom:17%;left:0;right:0;width:fit-content;margin:auto;font-weight:650;font-size:1.04em;padding:.58em 1.55em;background:#020b24c9;color:#ffe5a1;border:1px solid #ffdb99aa;border-radius:3em}
+/* Chapter choreography. Persistent navigation never has to wait for a reveal. */
+@media(prefers-reduced-motion:no-preference){
+ #worlds .arriving{animation:worldRise .93s var(--shot) both}
+ #worlds .reverseIn{animation:worldBelow .9s var(--shot) both}
+ #worlds .departing{animation:worldAway .96s var(--shot) both}
+ #worlds .reverseOut,#worlds .returning{animation:worldFall .91s var(--shot) both}
+ #worlds .returning{animation-duration:.77s}
+ .panorama .vista{animation:farPlan 1.15s var(--shot) backwards}
+ .panorama .polarLight{animation:north 9s ease-in-out infinite alternate}
+ .panorama .frost{animation:floatDust 16s linear infinite}
+ .panorama .skyTitle{animation:behindRidge .74s var(--ease) .05s backwards}
+ .panorama .skyTitle .skyOver{animation:tagRaise .66s var(--ease) .18s backwards}
+ .panorama .skyTitle.dropTitle{animation:belowRidge .4s ease-in both}
+ #worlds .panorama:is(.arriving,.reverseIn) .skyTitle.openingTitle:not(.dropTitle){animation-delay:.38s}
+ #worlds .panorama:is(.departing,.reverseOut,.returning) .skyTitle{animation:belowRidge .4s ease-in both}
+ #worlds .panorama:is(.departing,.reverseOut,.returning) .vista{animation:nearPlan .68s ease-in both}
+ #bridge .panorama{animation:roundCut 2.42s ease both}
+ #bridge .skyTitle>.jewel{animation-delay:.22s}
+ #bridge .skyTitle{animation:roundHead 2.42s var(--ease) both}
+ #bridge .roundValue{animation:rewardIn .52s var(--ease) .48s backwards}
+ #dialog .catalog .gameTile,#dialog .catalog .gameTile.focus{animation:tileUp .55s var(--ease) calc(.42s + var(--beat)) backwards}
+ #dialog .catalog .gameTile .gameMark{animation:coinIn .6s var(--ease) calc(.46s + var(--beat)) backwards}
+ #dialog .catalog .gameHead{animation:arrive .47s var(--ease) .08s backwards}
+ #dialog[data-world]:not([data-world=overlay])>.modal:not(.catalog):not(.steady){animation:sheetUp .62s var(--ease) .18s backwards}
+ #dialog .modal:not(.steady) .clubCard:first-child{animation:clubA .61s var(--ease) .22s backwards}
+ #dialog .modal:not(.steady) .clubCard:last-child{animation:clubB .61s var(--ease) .22s backwards}
+ #dialog .editor{animation:tileUp .38s var(--ease) backwards}
+ #dialog .modal:not(.steady) .row{animation-delay:.21s}
+ #dialog[data-view=pause] .modal,#dialog[data-view=leave] .modal{animation:sheetUp .32s var(--ease) backwards}
+ #show.home:not(.exploring) #scenery,#show.home:not(.exploring) #hosts{animation:lensIn 1.25s var(--ease) backwards}
+ #show.home.exploring #entry{animation:menuLift .45s ease-in both}
+ #show.home.exploring #hosts,#show.home.exploring #scenery{animation:baseLift .9s cubic-bezier(.54,.02,.19,1) both}
+ #show.home:not(.exploring) #entry{animation:menuSettle .8s var(--ease) backwards}
+ #show #stage .screen .titlePart,#show #stage.returned .screen .titlePart,#lower.on .titlePart{animation:fromMask .55s var(--ease) calc(var(--beat) + 55ms) backwards}
+ #stage[data-page=answer] .screen .answers button,#stage .playing .teams button{animation:choiceIn .23s var(--ease) backwards}
+ #stage[data-page=answer] .screen .answers button:nth-child(2){animation-delay:30ms}
+ #stage[data-page=answer] .screen .answers button:nth-child(3){animation-delay:60ms}
+ #stage .playing .teams button+button{animation:clubB .26s var(--ease) backwards}
+ #stage .screen .ornaments span{animation:coinIn .35s var(--ease) backwards}
+ #stage .screen .ornaments span:nth-child(even){animation-delay:.08s}
+ #stage .screen .ornaments span:nth-child(3){animation-delay:.13s}
+ #stage[data-page=result] .eyebrow,#stage[data-page=final] .eyebrow{animation:tagRaise .48s var(--ease) backwards}
+ #stage[data-page=result] h2 .titlePart,#stage[data-page=final] h1 .titlePart,#stage .squad h1 .titlePart{animation-duration:.74s}
+ #stage.returned .titleMotion,#stage.returned .eyebrow{animation:fromMask .53s var(--ease) backwards}
+ .team.active .crest,#stage .sealTeam .crest{animation:coinIn .54s var(--ease) both}
+ #stage .sealTeam{animation:badgeIn .68s var(--ease) both}
+ #lower.on>span:before{animation:creditBar .62s var(--ease) backwards;transform-origin:left}
+ #lower.on strong.titleMotion{animation:lowerLift .64s var(--ease) .09s backwards}
+ #lower.on .titlePart{animation-delay:calc(.16s + var(--beat))}
+ #flare{position:absolute;pointer-events:none;width:54%;height:17%;left:23%;top:28%;animation:lensGlow 1.38s ease both;overflow:hidden;mask-image:radial-gradient(ellipse,#000,transparent 70%)}
+ #flare:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at center,#fffcef 0%,#ffd88a55 2%,transparent 32%),radial-gradient(ellipse 50% 1.5% at center,#fff4bce8,transparent);animation:rail 1.33s cubic-bezier(.21,.59,.24,1) both}
+ .home #flare{width:72%;left:14%;height:47%;top:11%}
+ .home #flare:before{background:linear-gradient(110deg,transparent 35%,#ffe4a744 47%,#fff8da70 50%,transparent 54%);mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+ #show[data-phase=teams] #flare,#show[data-phase=final] #flare{top:48%}
+ #stage .screen>.primary:after,#stage .row .primary:after,#dialog .primary:after{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(108deg,transparent 32%,#fff9 47%,transparent 58%) -140% center/220% 100% no-repeat;animation:buttonFlash 1.12s .25s ease-out both;pointer-events:none}
+ #stage .depart,#exit .depart{animation:departFrame .18s ease-in both}
+ #show.inFilm #fx,#show.exploring #fx{visibility:hidden}
+ #show.inFilm #flare{display:none}
+}
+@keyframes worldRise{0%{transform:translate3d(0,150%,0)}100%{transform:none}}
+@keyframes worldBelow{0%{transform:translate3d(0,-62%,0)}100%{transform:none}}
+@keyframes worldAway{0%{transform:none}100%{transform:translate3d(0,-100%,0)}}
+@keyframes worldFall{from{transform:none}to{transform:translate3d(0,160%,0)}}
+@keyframes farPlan{from{transform:translate3d(0,-4%,0) scale(1.14)}to{transform:none}}
+@keyframes nearPlan{to{transform:translate3d(0,-4%,0) scale(1.14)}}
+@keyframes behindRidge{from{opacity:0;transform:translateY(155%)}32%{opacity:1}to{transform:none}}
+@keyframes belowRidge{from{opacity:1;transform:none}to{transform:translateY(140%);opacity:0}}
+@keyframes roundCut{0%{opacity:0;transform:translateY(20%)}23%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-34%)}}
+@keyframes roundHead{0%,8%{opacity:0;transform:translateY(130%)}36%,75%{opacity:1;transform:none}98%,100%{opacity:0;transform:translateY(128%)}}
+@keyframes rewardIn{from{opacity:0;transform:translateY(115%)}}
+@keyframes floatDust{from{transform:translate3d(0,-3%,0)}to{transform:translate3d(0,30%,0)}}
+@keyframes north{from{opacity:.07;transform:translateX(-20%)}to{opacity:.19;transform:translateX(23%)}}
+@keyframes tileUp{from{opacity:0;transform:translateY(68%) scale(.98)}}
+@keyframes sheetUp{from{opacity:0;transform:translateY(24%)}}
+@keyframes clubA{from{opacity:0;transform:translateX(-14%)}}
+@keyframes clubB{from{opacity:0;transform:translateX(14%)}}
+@keyframes coinIn{from{opacity:0;transform:perspective(8em) rotateY(-65deg) scale(.73)}}
+@keyframes lensIn{from{transform:scale(1.06)}to{transform:none}}
+@keyframes baseLift{to{transform:translateY(-63%)}}
+@keyframes menuLift{to{opacity:0;transform:translateY(-4em)}}
+@keyframes menuSettle{from{transform:translateY(18%);opacity:0}}
+@keyframes fromMask{from{opacity:0;clip-path:inset(0 0 100% 0);transform:translateY(.85em)}62%{opacity:1;clip-path:inset(-14% -12% -12%)}to{transform:none;clip-path:inset(-14% -12% -12%)}}
+@keyframes tagRaise{from{opacity:0;transform:translateY(.7em) scaleX(.86)}}
+@keyframes creditBar{from{transform:scaleX(0)}}
+@keyframes lowerLift{from{transform:translateY(.55em);opacity:0}}
+@keyframes rail{from{transform:translateX(-85%)}to{transform:translateX(85%)}}
+@keyframes lensGlow{0%,100%{opacity:0}32%,58%{opacity:1}}
+@keyframes buttonFlash{from{background-position:140% center}to{background-position:-40% center}}
+@keyframes departFrame{to{opacity:0;transform:translateY(-.75em)}}
+@media(prefers-reduced-motion:reduce){
+ .panorama.returning,.panorama.reverseOut,.panorama.departing,.skyTitle.dropTitle{display:none}
+}
+/* Props are packed at 192 px per cell. Keep a single light direction across the set. */
+.toolsArt{background-image:url("assets/tools.webp")}
+.gamesArt{background-image:url("assets/games.webp")}
+#show{--edge:linear-gradient(118deg,#966238,#ffe0a3 11%,#ffffe9 17%,#c3873e 27%,#75553d 42%,#d79c51 61%,#ffeeaf 72%,#966238 88%,#ffda86)}
+#show .pauseBars{width:.92em;height:1.06em;background:linear-gradient(#fffae2,#f4b947 60%,#fff3be);clip-path:polygon(0 0,39% 0,39% 100%,0 100%,0 0,61% 0,100% 0,100% 100%,61% 100%,61% 0)}
+#entry .gamesDoor .jewel{width:1.9em;height:1.9em;margin:-.28em 0;transition:transform .38s var(--ease)}
+#entry .gamesDoor:is(:hover,.focus) .jewel{transform:rotate(-12deg) scale(1.14)}
+#entry .sub{font-size:.79em;padding:.5em 1.12em}
+#entry .sub .jewel,.gameHead .sub .jewel{width:1.65em;height:1.65em;margin:-.12em 0}
+#show .primary{background:linear-gradient(178deg,#fff8d0,#ffe08d 43%,#f5b950 58%,#ffdb83 90%,#d38826);box-shadow:inset 0 0 0 .07em #fff9d5,inset 0 -.16em .16em #ae5b09,0 .13em 0 #824214,0 .28em .7em #14060099,0 0 1em #ffb03e40}
+#stage .answers button:not(:disabled),#stage .badge,.roundValue{
+ border:.06em solid transparent;
+ background:linear-gradient(167deg,#143966,#07152f 74%) padding-box,var(--edge) border-box;
+ box-shadow:inset 0 .1em .14em #fff2,0 .23em .65em #01061891
+}
+#stage .answers button:not(:disabled) b{border-radius:50%;color:#48240b;background:linear-gradient(164deg,#fff8ca,#f2b853);box-shadow:inset 0 .08em .12em #fff9dc,0 .06em .18em #0008}
+#stage .answers button:not(:disabled):is(.focus,:hover){background:linear-gradient(165deg,#206197,#0b325f) padding-box,var(--edge) border-box;box-shadow:inset 0 .1em .14em #fff3,0 0 .72em #ffdb9659}
+#stage .ornaments>span:not(.empty){background:radial-gradient(ellipse 48% 20% at 40% 12%,#fff9,transparent),radial-gradient(circle at 42% 32%,var(--clr) 0%,var(--deep) 60%,#01091e 94%);border:.055em solid transparent;background-clip:padding-box;box-shadow:0 0 0 .055em #ffd990,inset 0 .06em .17em #fffd,inset 0 -.13em .24em #ffc08877,0 .23em .55em #001}
+#stage .ornaments>span:before{background:repeating-linear-gradient(90deg,#8d480b,#fff5c5 .12em,#cd8436 .19em)}
+#show .primary:focus-visible,#show button.primary.focus{outline:.13em solid white;outline-offset:.17em}
+#show .primary .symbol{filter:drop-shadow(0 .04em .07em #69340d) drop-shadow(0 .05em .1em #fff7b4);margin:-.12em 0}
+#show .primary .next,#show .primary .play{width:1.18em;height:1.18em}
+#entry .sub,#tools .icon,#tools .menuButton,.gameHead>.sub,.gameHead .gameTabs{border:.065em solid transparent;background:linear-gradient(170deg,#234983,#091d44 48%,#05112a) padding-box,var(--edge) border-box;box-shadow:inset 0 .065em .17em #c7dfff52,0 .22em .52em #02071691}
+#tools .icon .jewel{width:1.51em;height:1.51em}
+#tools .icon .full{width:1.35em;height:1.35em}
+#show .gameTabs .tab .crest{width:1.78em;height:1.78em}
+#show .gameTabs:before,#show .opt .picked{background:linear-gradient(174deg,#fff4bf,#ffd87e 45%,#eaa646 73%,#ffdb8f);box-shadow:inset 0 .08em .2em #fff8df,inset 0 -.06em .14em #984706,0 .08em .52em #ffbd4042}
+#show .clubCard .medal{border:0;background:none}
+#show .medal .crest{height:100%;width:100%;filter:drop-shadow(0 .13em .14em #01062190) drop-shadow(0 0 .6em #ffdf7844)}
+#show .pair .clubCard,#show .team,#show .buzz{border:.075em solid transparent;background:radial-gradient(ellipse at 18% -55%,#ffffff4a,transparent 60%) padding-box,linear-gradient(120deg,var(--deep),var(--deep) 50%,#061634) padding-box,var(--edge) border-box;box-shadow:inset .06em .11em .21em #fff5,inset .1em .23em 1em var(--glow),0 .26em .6em #0008}
+#show .pair .clubCard{background:radial-gradient(ellipse at 50% -30%,var(--clr),var(--deep) 68%,#041536 135%) padding-box,var(--edge) border-box}
+#show .team.active{box-shadow:0 0 1.2em var(--clr),inset 0 0 .7em var(--glow)}
+#show .team .crest,#show .buzz .crest{height:1.89em;width:1.89em}
+#show .buzz .crest{margin:-.15em 0}
+#show .sealTeam .crest,#show .ornaments .crest{width:78%;height:78%}
+#stage #target:not(.lit) .crest{filter:grayscale(1) brightness(.7);opacity:.28}
+#show #timer{border-radius:50%;box-shadow:0 0 0 .055em #ffdfa5,0 0 0 .155em #080d21,0 0 0 .2em #d69854,0 .33em 1em #0008;background:radial-gradient(circle at 35% 28%,#3864a9,#001435 70%);margin-block:.16em}
+#show .eyebrow .prop,#show .eyebrow .trophy{width:2.06em;height:2.06em;margin:-.35em -.3em -.35em 0}
+.panorama[data-kind=rules]{--horizon:60%}
+.panorama[data-kind=library]{--horizon:61.5%}
+.panorama[data-kind=setup],.panorama[data-kind=pad]{--horizon:62%}
+.panorama[data-kind=setup] .skyText,.panorama[data-kind=pad] .skyText,.panorama[data-kind=library] .skyText{font-size:4.25em!important}
+.skyTitle>.jewel{width:4.2em;height:4.2em;margin:0 0 -.11em;filter:drop-shadow(0 .24em .18em #0c0715a1) drop-shadow(0 0 .68em #ffdd973d)}
+.skyText{letter-spacing:-.038em;padding:.2em .14em .08em;margin:-.2em 0 -.08em;line-height:1}
+@supports (-webkit-background-clip:text){
+ .skyText{color:transparent;-webkit-text-fill-color:transparent;background:linear-gradient(176deg,#fff6ce 12%,#fffef8 38%,#fff9db 57%,#f6d693 86%,#ffebbd 95%);background-clip:text;-webkit-background-clip:text;text-shadow:none;filter:drop-shadow(0 .014em #bb894c) drop-shadow(0 .032em .035em #18041275) drop-shadow(0 .08em .19em #04082677)}
+}
+#dialog[data-world=friends]>.modal{--warm:#5c1635;--ink:#220c21;--shine:#ff9672}
+#dialog[data-world=family]>.modal{--warm:#114a77;--ink:#041431;--shine:#66dafa}
+#dialog[data-world]:not([data-world=overlay])>.modal:not(.catalog){
+ border:.075em solid transparent;
+ background:linear-gradient(120deg,var(--warm) -60%,var(--ink) 85%) padding-box,var(--edge) border-box;
+ box-shadow:inset 0 .09em .22em #fff3,inset 0 0 2em #ffe4b507,0 1em 3em #0007
+}
+#dialog[data-view=rules] .modal{width:35em;bottom:5%;gap:.7em;padding:1.05em 1.4em}
+#dialog[data-view=library] .modal{width:41em;max-height:56%;padding:.83em 1em;gap:.44em}
+#dialog[data-view=library] .modal p{max-width:39em;text-wrap:balance}
+#dialog[data-view=library] .notice{font-size:.76em}
+#dialog[data-view=setup] .modal>p{max-width:35em;text-wrap:balance}
+#dialog[data-view=pad] .modal{max-height:57%;font-size:.9em}
+#dialog[data-view=pad] .pair .clubCard{height:10.4em}
+#dialog[data-view=pad] #lobbyNote{font-size:.81em;max-width:46em}
+#dialog .catalog .gameShelf{bottom:5.5%;width:90.5%;gap:.75em}
+.catalog button.gameTile{
+ height:5.24em;padding:.55em .53em .55em .65em;gap:.65em;
+ border:.075em solid transparent;border-radius:1.02em;
+ background:radial-gradient(ellipse 31% 102% at 14% 33%,#fff2,transparent) padding-box,linear-gradient(168deg,var(--warm),var(--ink) 81%) padding-box,var(--edge) border-box;
+ box-shadow:inset 0 .11em .14em #f6fdff33,inset 0 -.22em .32em #0206176b,0 .15em .1em #090719bd,0 .55em .82em #06031955
+}
+.catalog .gameTile .gameMark{width:3.72em;height:3.72em;background:none;border:0;box-shadow:none;font-size:1em;position:relative}
+.catalog .gameMark .prop{width:100%;height:100%;filter:drop-shadow(0 .18em .13em #02040f90)}
+.catalog .gameTile .gameLink .jewel{width:1.03em;height:1.03em;transition:transform .27s var(--ease)}
+.catalog .gameTile .cardWords{gap:.29em}
+.catalog .gameTile strong{font-size:1em;letter-spacing:-.023em;text-shadow:0 .075em .11em #02041063}
+.catalog .gameTile small{font-size:.73em;line-height:1.2;color:#f8f3e9;opacity:.93}
+#dialog .catalog .gameTile:is(.focus,:enabled:hover){
+ color:#321a08;border-color:#fffded;outline:.13em solid #fff3c9;outline-offset:.12em;
+ background:linear-gradient(155deg,#fffcdf 5%,#ffe297 44%,#efae55 95%);
+ box-shadow:inset 0 .07em .19em white,inset 0 -.16em .2em #b86108a3,0 .28em .85em #02091966,0 0 1.2em #ffcf696e
+}
+.catalog .gameTile:is(.focus,:hover) .gameLink .jewel{transform:translateX(.23em)}
+.catalog .gameTile:is(.focus,:hover) strong{text-shadow:none}
+.catalog .gameTile:is(.focus,:hover) small{color:#4e2e0a}
+@media(prefers-reduced-motion:no-preference){
+ .home:not(.exploring) #homeFringe{position:absolute;pointer-events:none;inset:0;background:url("assets/boughs.webp") center bottom/100% 100% no-repeat;animation:lowerFir 1.18s var(--ease) both}
+ .catalog .gameMark:after,.skyTitle>.jewel:after,.sealTeam .crest:after{content:"";pointer-events:none;position:absolute;top:7%;right:12%;width:26%;height:26%;opacity:0;background:radial-gradient(ellipse closest-side,#fff4bd,transparent),linear-gradient(90deg,transparent 42%,#fff 50%,transparent 58%),linear-gradient(transparent 42%,#fff 50%,transparent 58%);mask-image:radial-gradient(white,transparent 75%)}
+ .skyTitle>.jewel,.sealTeam .crest{position:relative}
+ .gameTile:is(.focus,:hover) .gameMark:after,.skyTitle>.jewel:after,.sealTeam .crest:after{animation:gemGlint 1.02s ease both .16s}
+ .skyTitle>.jewel{animation:coinIn .56s var(--ease) .38s backwards}
+ #stage.returned .sealTeam .crest{animation:badgeIn .68s var(--ease) backwards}
+}
+@keyframes lowerFir{0%{transform:translateY(0)}100%{transform:translateY(108%)}}
+@keyframes gemGlint{0%,100%{opacity:0;transform:scale(.25) rotate(0)}45%{opacity:1;transform:scale(1.6) rotate(54deg)}}
