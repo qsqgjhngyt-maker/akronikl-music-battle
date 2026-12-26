@@ -42,28 +42,57 @@ let timer=0,limit=0,end=0,saved=0,timeoutFn,dialogName='',focusIndex=0,toastId,b
 let currentScene='',celebrate=0,clipLimit=0,clipStart=0,ctx,player,voiceEnd=null,delayId
 const bed=new Audio(), voice=new Audio(), tune=new Audio()
 for(const m of [bed,voice,tune])m.preload='auto'
+const menuMusic=new Audio('assets/menu.mp3')
+menuMusic.loop=true
+menuMusic.volume=.001
+let appActive=true,menuBlocked=false,menuFade=0
+function inMenu(){return phase==='home'&&!muted&&appActive&&!document.hidden}
+function menuPrompt(blocked){
+ if(menuBlocked===blocked)return
+ menuBlocked=blocked
+ if(phase==='home'){toolbar();useFocus()}
+}
+function fadeMenu(target,ms){
+ cancelAnimationFrame(menuFade)
+ const from=menuMusic.volume,start=performance.now()
+ function step(t){
+  const p=Math.min(1,Math.max(0,(t-start)/ms))
+  menuMusic.volume=from+(target-from)*p*p*(3-2*p)
+  if(p<1)menuFade=requestAnimationFrame(step)
+  else if(!target)stopMenu()
+ }
+ menuFade=requestAnimationFrame(step)
+}
+function stopMenu(){
+ cancelAnimationFrame(menuFade)
+ menuMusic.pause()
+ menuMusic.volume=.001
+ if(phase!=='home'&&menuMusic.currentTime)menuMusic.currentTime=0
+}
+function syncMenu(){
+ if(!inMenu()){stopMenu();return}
+ if(!menuMusic.paused)return
+ menuMusic.play().catch(e=>{
+  if(!inMenu()||!menuMusic.paused||e.name==='AbortError')return
+  if(e.name==='NotAllowedError')menuPrompt(true)
+  else toast('Не удалось загрузить музыку меню')
+ })
+}
+menuMusic.onplaying=()=>{
+ if(!inMenu()){stopMenu();return}
+ menuPrompt(false)
+ fadeMenu(.32,1100)
+}
+function setAppActive(active){
+ appActive=active
+ if(!active)pauseGame()
+ syncMenu()
+}
 function scene(id){
- if(currentScene===id){resumeLoop();return}
+ if(currentScene===id)return
  currentScene=id
  el('scenery').style.backgroundImage='url("assets/'+id+'.webp")'
  el('show').classList.toggle('home',id==='cover')
- setLoop(id)
-}
-const backdrop=el('studioLoop')
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-function setLoop(id){
- backdrop.pause();backdrop.classList.remove('ready')
- if(!id||id==='cover'||reduced.matches){backdrop.removeAttribute('src');backdrop.load();return}
- backdrop.onplaying=()=>{if(currentScene===id)backdrop.classList.add('ready')}
- backdrop.onerror=()=>backdrop.classList.remove('ready')
- backdrop.muted=true
- backdrop.autoplay=false;backdrop.preload='metadata'
- backdrop.src='assets/film/scene-'+id+'.mp4'
- if(phase!=='intro')resumeLoop()
-}
-reduced.addEventListener?.('change',()=>setLoop(currentScene))
-function resumeLoop(){
- if(backdrop.hasAttribute('src')&&!paused&&!document.hidden&&!reduced.matches&&!reel&&phase!=='cut')backdrop.play().catch(()=>{})
 }
 function toast(t){clearTimeout(toastId);el('toast').textContent=t;toastId=setTimeout(()=>el('toast').textContent='',3400)}
 function audioOn(){
@@ -94,10 +123,12 @@ function stopTune(){tune.pause();tune.onended=tune.ontimeupdate=tune.onerror=nul
 function transition(state){
  hush();clearReel();epoch++;phase=state;clearInterval(timer);timer=0;stopVoice();stopTune();ready=false
  clearTimeout(blink);blink=0
+ if(state==='intro'&&!menuMusic.paused&&menuMusic.volume>.001)fadeMenu(0,360)
+ else stopMenu()
+ if(state!=='home')menuBlocked=false
  if(state!=='intro')el('curtains').classList.remove('go','hold')
- if(state!=='cut'){cut.pause();cut.classList.remove('go')}else backdrop.pause()
+ if(state!=='cut'){cut.pause();cut.classList.remove('go')}
  if(phase!=='final')celebrate=0
- if(state==='loading'||state==='teams')resumeLoop()
 }
 function show(s){
  stage.classList.remove('returned')
@@ -112,7 +143,10 @@ function show(s){
 }
 function toolbar(){
  const playing=['listening','answer'].includes(phase)
- tools.innerHTML=(phase!=='home'?button('menu','В меню','menuButton','home'):'')+(playing?icon('pause','pause','Пауза'):'')+icon('volume',muted?'mute':'sound',muted?'Включить звук':'Выключить звук')+icon('fullscreen','full','На весь экран')
+ const sound=phase==='home'&&menuBlocked&&!muted
+  ?button('enableMusic','Включить музыку','menuButton enableMusic','music')
+  :icon('volume',muted?'mute':'sound',muted?'Включить звук':'Выключить звук')
+ tools.innerHTML=(phase!=='home'?button('menu','В меню','menuButton','home'):'')+(playing?icon('pause','pause','Пауза'):'')+sound+icon('fullscreen','full','На весь экран')
 }
 let lastScore=[0,0]
 function hud(active=-1){
@@ -137,6 +171,7 @@ function home(){
  lastScore=[0,0]
  transition('home');paused=false;dialog.hidden=true;bed.pause();board.innerHTML='';scene('cover');scores=[0,0];q=null
  show('<div id="entry">'+button('start','Начать шоу','primary','play')+'<div class="row">'+button('pad','Команды','sub','phone')+button('setup','Настройки','sub','settings')+button('library','Музыка','sub','music')+'</div></div>')
+ syncMenu()
 }
 function modal(name,s){dialogName=name;dialog.innerHTML='<div class="modal">'+s+'</div>';dialog.hidden=false;focusIndex=0;useFocus()}
 function dismiss(){dialog.hidden=true;dialog.innerHTML='';dialogName='';focusIndex=0;useFocus()}
@@ -414,12 +449,12 @@ function finale(){
 let previous=[]
 function pauseGame(){
  if(paused||!['listening','answer'].includes(phase))return
- backdrop.pause();paused=true;saved=end-performance.now();previous=[voice,tune].filter(a=>!a.paused);previous.forEach(a=>a.pause());broadcast()
+ paused=true;saved=end-performance.now();previous=[voice,tune].filter(a=>!a.paused);previous.forEach(a=>a.pause());broadcast()
  modal('pause',brow('Пауза')+'<h2>'+scores.join(' : ')+'</h2>'+button('resume','Продолжить','primary','play')+button('leave','Завершить игру','sub'))
 }
 function resume(){
  if(!paused)return
- dismiss();end=performance.now()+saved;paused=false;resumeLoop();previous.forEach(a=>a.play().catch(()=>{}));broadcast()
+ dismiss();end=performance.now()+saved;paused=false;previous.forEach(a=>a.play().catch(()=>{}));broadcast()
 }
 function menu(){
  if(phase==='home')return
@@ -450,7 +485,7 @@ function act(s){
  case 'fast':
   if(phase==='intro')nextRound()
   else if(phase==='round')listen()
-  else if(phase==='final'){clearReel();resumeLoop();level();focusIndex=0;useFocus()}
+  else if(phase==='final'){clearReel();level();focusIndex=0;useFocus()}
   break
  case 'pad':pad();break
  case 'editor':openEditor(i);break
@@ -458,7 +493,8 @@ function act(s){
  case 'resetTeams':modal('resetTeams','<h2>Сбросить команды?</h2><p>Оба названия, цвета и эмблемы вернутся к исходным. Игроки смогут выбрать их заново.</p>'+button('pad','Назад','primary')+button('clearTeams','Сбросить','sub'));break
  case 'clearTeams':resetTeams();break
  case 'back':dismiss();break
- case 'volume':muted=!muted;if(muted&&talking)window.endSpeech?.(epoch,true);level();toolbar();useFocus();break
+ case 'enableMusic':syncMenu();break
+ case 'volume':muted=!muted;syncMenu();if(muted&&talking)window.endSpeech?.(epoch,true);level();toolbar();useFocus();break
  case 'fullscreen':fullscreen();break
  case 'skip':nextRound();break
  case 'listen':listen();break
@@ -498,6 +534,7 @@ function move(dx,dy){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
+ if(inMenu()&&menuMusic.paused&&!['start','begin','volume','enableMusic'].includes(b?.dataset.action))syncMenu()
  if(!b||b.disabled||!b.dataset.action)return
  if(e.detail)document.body.classList.remove('keys')
  act(b.dataset.action)
@@ -505,6 +542,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.ctrlKey||e.metaKey||e.altKey)return
  const key=e.key
+ if(inMenu()&&menuMusic.paused&&key!=='Enter'&&key!==' ')syncMenu()
  if(e.target?.tagName==='INPUT'){
    if(key==='Escape'||key==='ArrowDown'||key==='Tab'){e.preventDefault();focusIndex=1;document.body.classList.add('keys');useFocus()}
    return
@@ -530,11 +568,68 @@ document.addEventListener('keydown',e=>{
  if(['1','2','3'].includes(key)&&phase==='answer')pick(+key-1)
  else if(key==='1'||key==='2')buzz(+key-1)
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden){backdrop.pause();pauseGame()}else resumeLoop()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame();syncMenu()})
+window.addEventListener('pagehide',stopMenu)
+window.addEventListener('pageshow',()=>{if(!menuBlocked)syncMenu()})
+// Light positions in the 960 × 540 reference frame, outside the hosts' faces.
+function stageLights(g){
+ const pink='#ff346a',violet='#b568ff',blue='#5dbbff',gold='#ffbe51',mint='#45ffce'
+ const rigs={
+  cover:[[302,353,blue],[368,358,blue],[435,358,blue],[526,358,blue],[587,358,blue],[656,353,blue]],
+  studio:[[300,358,blue],[416,380,gold],[545,380,gold],[658,358,blue]],
+  disco:[[306,379,violet],[372,382,pink],[422,382,violet],[539,382,violet],[587,382,pink],[654,380,violet]],
+  finale:[[303,358,gold],[366,359,gold],[415,358,gold],[458,364,gold],[522,364,gold],[549,358,gold],[619,359,gold],[673,358,gold]]
+ }
+ const stars={
+  cover:[[257,183],[481,85],[597,272],[701,214],[399,82],[482,273]],
+  studio:[[230,5],[168,31],[298,308],[730,5],[708,256],[648,310]],
+  aurora:[[33,64],[296,322],[615,320],[367,452],[679,424],[646,517]],
+  disco:[[54,37],[190,53],[787,43],[910,25],[365,28],[592,28]],
+  finale:[[232,181],[561,79],[331,27],[718,201],[593,365],[662,35]]
+ }
+ const sprites=new Map()
+ function glow(x,y,w,h,tint,alpha){
+  if(!sprites.has(tint)){
+   const sprite=document.createElement('canvas'),c=sprite.getContext('2d')
+   sprite.width=sprite.height=128
+   const grad=c.createRadialGradient(64,64,0,64,64,64)
+   grad.addColorStop(0,'white');grad.addColorStop(.09,tint+'dd')
+   grad.addColorStop(.36,tint+'55');grad.addColorStop(1,tint+'00')
+   c.fillStyle=grad;c.fillRect(0,0,128,128);sprites.set(tint,sprite)
+  }
+  g.globalAlpha=alpha;g.drawImage(sprites.get(tint),x-w,y-h,w*2,h*2)
+ }
+ return t=>{
+  g.save();g.scale(1.5,1.5)
+  const id=currentScene
+  if(id==='aurora'){
+   for(let i=0;i<2;i++){
+    const k=Math.sin(t*.73+i*2)
+    glow(i?743+k*8:235+k*8,68+k*28,28,100,mint,.28+.15*k)
+    glow(i?697:263,188+k*24,56,33,mint,.11+.09*k)
+   }
+  }
+  rigs[id]?.forEach(([x,y,color],i)=>{
+   const k=.5+.5*Math.sin(t*(id==='disco'?3.3:1.7)-i*1.34)
+   glow(x,y,18+k*27,18+k*27,color,.23+k*.52)
+   glow(x,y,54,2.8,color,.1+.34*k)
+   glow(x,461,14,75,color,.05+.19*k)
+  })
+  stars[id]?.forEach(([x,y],i)=>{
+   const shine=Math.max(0,Math.sin(t*(1.22+i*.065)+i*2.4))**10
+   if(shine<.02)return
+   glow(x,y,15,15,gold,.58*shine)
+   glow(x,y,22,1.55,'#fff7d3',shine)
+   glow(x,y,1.4,14,'#fff7d3',shine)
+  })
+  g.restore()
+ }
+}
 function effects(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const cv=el('fx'),g=cv.getContext('2d')
  cv.width=1440;cv.height=810
+ const light=stageLights(g)
  const particles=Array.from({length:238},(_,i)=>({x:Math.random()*1440,y:Math.random()*810,a:Math.random()*6.28,d:Math.random()*1.8+.35,color:['#fbe185','#f4b337','#fff3b9','#99d7ff'][i%4]}))
  let prev=0
  function frame(now){
@@ -542,11 +637,13 @@ function effects(){
   if(now-prev<32||paused||document.hidden)return
   const dt=Math.min((now-prev)/32,2);prev=now
   g.clearRect(0,0,1440,810)
+  light(now/1000)
   const fire=now<celebrate
   for(let i=0;i<(fire?238:85);i++){
    const s=particles[i]
    s.a+=.016*dt*s.d;s.x=(s.x+dt*(.5+Math.sin(s.a)*.65)+1440)%1440
    s.y=(s.y+dt*(fire?3:1)*s.d)%815
+   if(s.y<391&&(s.x<340||s.x>1100))continue
    g.globalAlpha=(.38+.26*Math.sin(s.a*2))*((s.x>420&&s.x<1020)? .52:1)
    g.fillStyle=fire?s.color:'#fff'
    if(fire){g.save();g.translate(s.x,s.y);g.rotate(s.a*5);g.fillRect(-4,-2,9,Math.cos(s.a*4)*6);g.restore()}

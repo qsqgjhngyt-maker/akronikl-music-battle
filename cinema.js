@@ -16,7 +16,6 @@ const hasFilm=new Set(['one','two','three','four','demo','win0','win1','crown0',
 function fly(key,kind,caption,done,err){
  clearReel()
  const task={speaking:!!caption};reel=task
- backdrop.pause()
  advance.textContent=phase==='intro'?'К конкурсам  ›':phase==='round'?'Слушать  ›':'К итогам  ›'
  advance.hidden=false;useFocus()
  const finish=f=>{
@@ -24,7 +23,7 @@ function fly(key,kind,caption,done,err){
    clearReel()
    level()
    if(!f)stage.classList.add('returned')
-   f?.();resumeLoop();useFocus()
+   f?.();useFocus()
  }
  lower.replaceChildren()
  if(caption){

@@ -3,15 +3,11 @@
 html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#010611;color:#fff;font-family:"Segoe UI",Arial,sans-serif}
 body{display:grid;place-items:center;user-select:none;-webkit-tap-highlight-color:transparent}
 #show{font-size:min(1.77778vw,3.1605vh);position:relative;width:min(100vw,177.77778vh);height:min(100vh,56.25vw);overflow:hidden;isolation:isolate;background:#031232}
-#scenery,#stage,#board,#fx,#cut,#shade,.beams,#curtains,#dialog{position:absolute;inset:0;width:100%;height:100%}
+#scenery,#stage,#board,#fx,#cut,#shade,#curtains,#dialog{position:absolute;inset:0;width:100%;height:100%}
 #scenery{background:center / cover no-repeat url("assets/cover.webp")}
 #shade{background:radial-gradient(ellipse 33% 51% at 50% 54%,rgba(2,8,28,.88),rgba(4,11,37,.72) 54%,transparent 100%),linear-gradient(180deg,#0108194f,transparent 23%,transparent 60%,#0208189e)}
 .home #shade{background:linear-gradient(transparent 62%,#01061c45 79%,#00061a96)}
-.beams,#fx,#curtains,#cut{pointer-events:none}
-.beams{mix-blend-mode:screen;overflow:hidden;opacity:.6}
-.beams:before,.beams:after{content:"";position:absolute;bottom:28%;left:26%;height:100%;width:17%;background:linear-gradient(to top,#7acaff6e,#468aff00 73%);clip-path:polygon(49% 100%,0 0,100% 0,51% 100%);transform-origin:bottom center;animation:beam 6s ease-in-out infinite alternate}
-.beams:after{left:auto;right:26%;animation-delay:-5s}
-@keyframes beam{from{transform:rotate(-26deg)}to{transform:rotate(26deg)}}
+#fx,#curtains,#cut{pointer-events:none}
 #stage,.stack,.screen,.modal{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
 #stage{pointer-events:none}
 #stage>*{pointer-events:auto}
@@ -95,7 +91,7 @@ button svg{height:1.22em;width:1.22em;flex-shrink:0;fill:none;stroke:currentColo
 @keyframes open2{0%,16%{transform:scaleX(-1)}100%{transform:translateX(105%) scaleX(-.9)}}
 #cut{z-index:4;object-fit:cover;opacity:0;transition:opacity .24s ease}
 #cut.go{opacity:1}
-@media (prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}#curtains,.beams,#fx{display:none}}
+@media (prefers-reduced-motion:reduce){*,*:after,*:before{animation:none!important;transition:none!important}#curtains,#fx{display:none}}
 
 /* Телевизионные титры и монтаж */
 :root{--ease:cubic-bezier(.18,.75,.18,1)}
@@ -196,10 +192,8 @@ button:enabled:active{transform:scale(.96)}
 .winnerMark{font-size:.51em}
 
 
-#studioLoop{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;transition:opacity .46s ease}
-#studioLoop.ready{opacity:1}
 #tools{z-index:9}
 #tools .menuButton{font-size:.8em;height:2.6em;min-height:2em;padding:.45em 1em;background:#031630e8;border:1px solid #ffe7aeaa;backdrop-filter:blur(10px)}
 #show.inFilm #tools{opacity:.93}
 #show.inFilm #tools .menuButton{background:#010b21d9}
-@media(prefers-reduced-motion:reduce){#studioLoop{display:none}}
+#tools .enableMusic{color:#ffe2a0;font-size:.74em;height:2.83em}
