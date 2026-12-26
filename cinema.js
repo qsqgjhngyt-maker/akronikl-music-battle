@@ -48,7 +48,8 @@ function fly(key,kind,caption,done,err){
    if(movie.duration-movie.currentTime<.46)lower.classList.remove('on')
    if(movie.duration-movie.currentTime<.19)movie.classList.remove('on')
  }
- movie.src='assets/film/'+key+'.mp4'+(location.protocol==='https:'?'?v=220':'')
+ const version=key==='opening'?232:220
+ movie.src='assets/film/'+key+'.mp4'+(location.protocol==='https:'?'?v='+version:'')
  movie.muted=muted
  movie.volume=muted?0:1
  task.watchdog=setTimeout(()=>finish(err),5500)
